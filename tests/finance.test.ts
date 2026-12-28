@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { expensesForMonth, isValidDate, shiftMonth } from '../src/domain/dates';
-import { debtMetrics, monthSummary, simulateStrategy, orderDebts, amortizationSchedule, upcomingPayments } from '../src/domain/finance';
+import { debtMetrics, monthSummary, simulateStrategy, orderDebts, amortizationSchedule, upcomingPayments, planAllocation } from '../src/domain/finance';
 import { formatMoney, parseMoney } from '../src/domain/money';
 import { expensesToCsv } from '../src/domain/csv';
 import { DEFAULT_PLAN } from '../src/domain/categories';
@@ -87,4 +87,13 @@ test('montos: lo que se escribe y lo que se muestra', () => {
 
 test('el CSV no deja pasar fórmulas', () => {
   assert.match(expensesToCsv([expense({ title: '=HYPERLINK("x")' })]), /'=HYPERLINK/);
+});
+
+test('plan sin porcentaje de deudas: las cuotas salen del ahorro', () => {
+  const a = planAllocation(profile, [], [card, loan], DEFAULT_PLAN);
+  assert.equal(a.debtsFromSavings, true);
+  assert.equal(a.savings, 17000 - 14500);
+  const b = planAllocation(profile, [], [card, loan], { ...DEFAULT_PLAN, debts: 25, savings: 10 });
+  assert.equal(b.debtsFromSavings, false);
+  assert.equal(b.savings, 8500);
 });

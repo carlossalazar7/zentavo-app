@@ -1,17 +1,17 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { currentMonth, expensesForMonth, MONTHS } from '../../domain/dates';
 import { debtMetrics, monthSummary } from '../../domain/finance';
 import { formatMoney, fromCents } from '../../domain/money';
-import { askAi } from '../../services/api';
+import { advisorEnabled, askAi } from '../../services/api';
 import { useStore } from '../../state/store';
 import { Button, Field, HeaderTitle, Row, Screen, T } from '../../ui/components';
 import { colors } from '../../ui/theme';
 
 const SUGGESTIONS = ['¿Qué deuda pago primero?', '¿Dónde puedo recortar?', 'Armar mi fondo de emergencia'];
 
-export default function Advisor() {
+function Advisor() {
   const { profile, expenses, debts, messages, repo, change } = useStore();
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
@@ -105,4 +105,8 @@ export default function Advisor() {
       <T size={13} color={colors.muted}>Las respuestas las genera una IA y pueden tener errores. No sustituyen a un asesor profesional.</T>
     </Screen>
   );
+}
+
+export default function AdvisorRoute() {
+  return advisorEnabled ? <Advisor /> : <Redirect href="/" />;
 }

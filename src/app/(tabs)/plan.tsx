@@ -5,7 +5,7 @@ import { PLANS } from '../../domain/categories';
 import { currentMonth, expensesForMonth, todayLocal } from '../../domain/dates';
 import { detectLeaks, planAllocation } from '../../domain/finance';
 import { formatMoney, fromCents } from '../../domain/money';
-import { askAi } from '../../services/api';
+import { aiEnabled, askAi } from '../../services/api';
 import { useStore } from '../../state/store';
 import { Bar, Button, Chip, Empty, HeaderTitle, Row, Screen, SectionTitle, Segmented, styles, T } from '../../ui/components';
 import { colors } from '../../ui/theme';
@@ -77,7 +77,7 @@ export default function PlanScreen() {
           {([
             ['Necesidades', allocation.needs],
             ['Gustos', allocation.wants],
-            ['Deudas', allocation.debts],
+            ...(profile.plan.debts > 0 ? [['Deudas', allocation.debts] as const] : []),
           ] as const).map(([label, part]) => (
             <View key={label} style={styles.card}>
               <Row>
@@ -90,12 +90,18 @@ export default function PlanScreen() {
               <T size={13} color={colors.muted}>{money(part.used)} de {money(part.limit)}</T>
             </View>
           ))}
-          <View style={[styles.card, { backgroundColor: colors.lime }]}>
+          <View style={[styles.card, { backgroundColor: allocation.savings < 0 ? colors.pinkSoft : colors.lime }]}>
             <Row>
-              <T w="600" size={17}>Ahorro</T>
-              <T w="600" size={17}>Aparta {money(allocation.savings)}</T>
+              <T w="600" size={17}>{allocation.debtsFromSavings ? 'Ahorro y deudas' : 'Ahorro'}</T>
+              <T w="600" size={17}>
+                {allocation.savings < 0 ? `Te pasaste ${money(-allocation.savings)}` : `Aparta ${money(allocation.savings)}`}
+              </T>
             </Row>
-            <T size={13}>{profile.plan.savings}% de tu ingreso</T>
+            <T size={13}>
+              {allocation.debtsFromSavings
+                ? `${profile.plan.savings}% de tu ingreso, menos ${money(allocation.debts.used)} en cuotas`
+                : `${profile.plan.savings}% de tu ingreso`}
+            </T>
           </View>
 
           <SectionTitle title="Metas de ahorro" right={<Button label="+ Meta" size={14} onPress={() => router.push('/meta')} />} />
@@ -130,16 +136,20 @@ export default function PlanScreen() {
             </View>
           ) : null}
 
-          {busy ? <ActivityIndicator size="large" color={colors.violet} /> : null}
-          <Button label="Pedir diagnóstico a la IA" disabled={busy} onPress={diagnose} />
-          {diagnosis ? (
-            <View style={styles.card}>
-              <T w="600" size={17}>Diagnóstico</T>
-              <T>{diagnosis.overallAssessment}</T>
-              {diagnosis.immediateActionPlan?.map((step, i) => <T key={i}>{i + 1}. {step}</T>)}
-              <T size={13} color={colors.muted}>Respuesta generada por IA. Revísala antes de decidir.</T>
-              <Button label="Reportar respuesta" variant="link" onPress={() => router.push('/reportar?origen=diagnostico')} />
-            </View>
+          {aiEnabled ? (
+            <>
+              {busy ? <ActivityIndicator size="large" color={colors.violet} /> : null}
+              <Button label="Pedir diagnóstico a la IA" disabled={busy} onPress={diagnose} />
+              {diagnosis ? (
+                <View style={styles.card}>
+                  <T w="600" size={17}>Diagnóstico</T>
+                  <T>{diagnosis.overallAssessment}</T>
+                  {diagnosis.immediateActionPlan?.map((step, i) => <T key={i}>{i + 1}. {step}</T>)}
+                  <T size={13} color={colors.muted}>Respuesta generada por IA. Revísala antes de decidir.</T>
+                  <Button label="Reportar respuesta" variant="link" onPress={() => router.push('/reportar?origen=diagnostico')} />
+                </View>
+              ) : null}
+            </>
           ) : null}
         </>
       )}

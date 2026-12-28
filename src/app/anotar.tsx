@@ -6,7 +6,7 @@ import { CATEGORIES, matchCategory, PAYMENT_METHODS } from '../domain/categories
 import { isValidDate, todayLocal } from '../domain/dates';
 import { formatMoney, parseMoney, toCents } from '../domain/money';
 import type { Expense, ExpenseType, PaymentMethod } from '../domain/types';
-import { askAi } from '../services/api';
+import { aiEnabled, askAi } from '../services/api';
 import { useStore } from '../state/store';
 import { Button, Chip, Field, HeaderTitle, Row, Screen, Segmented, T } from '../ui/components';
 import { colors } from '../ui/theme';
@@ -27,7 +27,7 @@ export default function AddExpense() {
   const { profile, expenses, repo, change } = useStore();
   const editing = expenses.find((e) => e.id === params.id);
 
-  const [mode, setMode] = useState<Mode>(params.modo ?? 'mano');
+  const [mode, setMode] = useState<Mode>(aiEnabled ? params.modo ?? 'mano' : 'mano');
   const [amount, setAmount] = useState(editing ? String(editing.amountCents / 100) : '');
   const [title, setTitle] = useState(editing?.title ?? '');
   const [category, setCategory] = useState(editing?.category ?? CATEGORIES[0]!.name);
@@ -136,7 +136,7 @@ export default function AddExpense() {
     <Screen
       header={<HeaderTitle title={editing ? 'Editar gasto' : 'Anotar gasto'} right={<Button label="Cerrar" variant="header" onPress={close} />} />}
     >
-      {!editing ? (
+      {!editing && aiEnabled ? (
         <Segmented
           value={mode}
           onChange={setMode}

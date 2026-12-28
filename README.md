@@ -3,7 +3,7 @@
 App de finanzas personales en React Native (Expo SDK 58). La versión web sigue en
 [zentavo](https://github.com/carlossalazar7/zentavo).
 
-Los datos se guardan en el teléfono (SQLite). Solo las funciones de IA usan internet.
+Los datos se guardan en el teléfono (SQLite). La app funciona sin internet.
 
 ## Empezar
 
@@ -18,7 +18,11 @@ npm start                # abre en un emulador o teléfono
 
 Después de la primera instalación, sube `package-lock.json` al repositorio.
 
-## IA (opcional)
+## IA (apagada por ahora)
+
+La app sale sin IA porque cada uso tiene costo. No se muestran el asesor, la anotación con frases,
+la lectura de tickets ni el diagnóstico, y no se piden cámara ni fotos. El código sigue en el
+repositorio: para activarla, pon `EXPO_PUBLIC_ENABLE_AI=true` en `.env` y levanta la API.
 
 ```bash
 cd server
@@ -56,6 +60,6 @@ Los montos se guardan en centavos. Para cambiar el esquema se agrega una migraci
 ## Falta antes de publicar
 
 - Icono y pantalla de inicio propios.
-- Proteger la API y alojarla (por ejemplo, Cloud Run).
+- Si se activa la IA: proteger la API y alojarla (por ejemplo, Cloud Run).
 - Política de privacidad y formularios de Google Play.
 - Selector de fecha nativo (hoy la fecha se escribe).

@@ -3,7 +3,9 @@ import type { Repository } from '../data/repository';
 
 const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
 
-export const advisorEnabled = process.env.EXPO_PUBLIC_ENABLE_ADVISOR !== 'false';
+/** La IA cuesta dinero por uso: está apagada hasta que se publique con EXPO_PUBLIC_ENABLE_AI=true. */
+export const aiEnabled = process.env.EXPO_PUBLIC_ENABLE_AI === 'true';
+export const advisorEnabled = aiEnabled && process.env.EXPO_PUBLIC_ENABLE_ADVISOR !== 'false';
 
 /** Pide permiso una vez antes de enviar datos a una IA de terceros (lo exigen las tiendas). */
 function consent(repo: Repository): Promise<boolean> {
@@ -28,7 +30,7 @@ function consent(repo: Repository): Promise<boolean> {
 }
 
 export async function askAi<R>(repo: Repository, endpoint: string, body: object): Promise<R> {
-  if (!API_URL) throw new Error('La IA aún no está configurada en esta versión.');
+  if (!aiEnabled || !API_URL) throw new Error('La IA aún no está disponible en esta versión.');
   if (!(await consent(repo))) throw new Error('No se envió nada.');
   let response: Response;
   try {

@@ -25,6 +25,7 @@ export function Screen({ header, children, footer }: { header: ReactNode; childr
         <View style={[styles.header, { paddingTop: insets.top + 16 }]}>{header}</View>
         <View style={styles.body}>{children}</View>
       </ScrollView>
+      <View style={[styles.statusBar, { height: insets.top }]} />
       {footer}
     </KeyboardAvoidingView>
   );
@@ -164,6 +165,7 @@ export function Empty({ text }: { text: string }) {
 }
 
 export const styles = StyleSheet.create({
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.violet, pointerEvents: 'none' },
   screen: { flex: 1, backgroundColor: colors.white },
   header: {
     backgroundColor: colors.violet, paddingHorizontal: 24, paddingBottom: 24,
