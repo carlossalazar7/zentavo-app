@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Instala el APK en el emulador, recorre las pantallas y guarda capturas en out/."""
-import pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
+import glob, os, pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
 
 APP = 'com.carlossalazar.zentavo'
 OUT = pathlib.Path('out')
@@ -96,9 +96,9 @@ SCREENS = [
     ('02-gastos', 'gastos', 'Presupuestos', True),
     ('03-deudas', 'deudas', 'Tarjeta de cr', True),
     ('04-plan', 'plan', 'Metas de ahorro', True),
-    ('05-asesor', 'asesor', 'Asesor', False),
+    ('05-asesor-bloqueado', 'asesor', 'Puedes gastar', False),
     ('06-anotar', 'anotar', 'Guardar gasto', True),
-    ('07-ajustes', 'ajustes', 'Ajustes', True),
+    ('07-ajustes', 'ajustes', 'Perfil y ajustes', True),
     ('08-nueva-deuda', 'deuda', 'Cerrar', False),
     ('09-tabla', 'tabla?id=demo-debt-1', 'meses', False),
     ('10-meta', 'meta', 'Cerrar', False),
@@ -117,6 +117,36 @@ for name, route, expected, scroll in SCREENS:
         record(name, ok)
     except Exception as error:  # una pantalla rota no debe impedir las demás
         record(name, False, repr(error))
+
+# La IA está apagada: no debe verse por ningún lado.
+def has_ai():
+    words = [(n.get('text') or '') + ' ' + (n.get('content-desc') or '') for n in nodes()]
+    return [w.strip() for w in words if re.search(r'\bIA\b|Asesor|Ticket|ticket', w)]
+
+
+for name, route, expected in [('inicio', '', 'Puedes gastar'), ('gastos', 'gastos', 'Presupuestos'),
+                              ('anotar', 'anotar', 'Anotar gasto'), ('plan', 'plan', 'Metas de ahorro')]:
+    try:
+        ok = open_screen(route, expected)
+        found = has_ai()
+        record(f'sin-ia-{name}', ok and not found, ' | '.join(found))
+    except Exception as error:
+        record(f'sin-ia-{name}', False, repr(error))
+
+try:
+    open_screen('plan', 'Metas de ahorro')
+    tap(wait_for('Recortar gastos', 20))
+    time.sleep(2)
+    shot('04-plan-recortar')
+    found = has_ai()
+    record('sin-ia-recortar', not found, ' | '.join(found))
+except Exception as error:
+    record('sin-ia-recortar', False, repr(error))
+
+aapt = sorted(glob.glob(os.environ['ANDROID_HOME'] + '/build-tools/*/aapt'))[-1]
+permissions = subprocess.run([aapt, 'dump', 'permissions', sys.argv[1]], capture_output=True, text=True).stdout
+(OUT / 'permisos.txt').write_text(permissions)
+record('sin-permiso-de-camara', 'CAMERA' not in permissions and 'RECORD_AUDIO' not in permissions)
 
 # Prueba real: anotar un gasto tocando la pantalla y comprobar que aparece en la lista.
 try:
