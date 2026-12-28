@@ -85,6 +85,10 @@ def record(name, ok, detail=''):
 
 
 adb('install', '-r', sys.argv[1], check=True)
+# El emulador de CI es lento y el sistema muestra avisos "no responde" que tapan la app.
+shell('settings put global hide_error_dialogs 1')
+time.sleep(60)
+shell('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS')
 adb('logcat', '-c')
 
 SCREENS = [
