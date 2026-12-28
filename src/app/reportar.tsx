@@ -1,13 +1,13 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
-import { reportAnswer } from '../services/api';
+import { aiEnabled, reportAnswer } from '../services/api';
 import { useStore } from '../state/store';
 import { Button, Field, HeaderTitle, Screen, T } from '../ui/components';
 import { closeForm } from '../ui/form';
 
 // Google Play exige poder reportar respuestas de IA sin salir de la app.
-export default function Report() {
+function Report() {
   const { mensaje, origen } = useLocalSearchParams<{ mensaje?: string; origen?: string }>();
   const { messages } = useStore();
   const answer = messages.find((m) => m.id === mensaje)?.content ?? '';
@@ -30,4 +30,8 @@ export default function Report() {
       <Button label="Enviar reporte" disabled={!reason.trim()} onPress={send} />
     </Screen>
   );
+}
+
+export default function ReportRoute() {
+  return aiEnabled ? <Report /> : <Redirect href="/" />;
 }

@@ -155,12 +155,16 @@ export function planAllocation(profile: Profile, expenses: Expense[], debts: Deb
   const month = expensesForMonth(expenses, currentMonth(now));
   const byType = (type: Expense['type']) => totalExpenses(month.filter((e) => e.type === type));
   const share = (pct: number) => Math.round((income * pct) / 100);
+  const debtPayments = sum(openDebts(debts), (d) => d.monthlyPaymentCents);
+  // Los planes sin porcentaje de deudas (como 50/30/20) pagan las cuotas con la parte de ahorro.
+  const debtsFromSavings = plan.debts === 0 && debtPayments > 0;
   return {
     income,
     needs: { limit: share(plan.needs), used: byType('Necesidad') },
     wants: { limit: share(plan.wants), used: byType('Deseo') },
-    debts: { limit: share(plan.debts), used: sum(openDebts(debts), (d) => d.monthlyPaymentCents) },
-    savings: share(plan.savings),
+    debts: { limit: share(plan.debts), used: debtPayments },
+    debtsFromSavings,
+    savings: share(plan.savings) - (debtsFromSavings ? debtPayments : 0),
   };
 }
 

@@ -6,6 +6,7 @@ import { expensesToCsv } from '../../domain/csv';
 import { currentMonth, expensesForMonth, monthName, shiftMonth, shortDate } from '../../domain/dates';
 import { budgetsProgress, totalExpenses } from '../../domain/finance';
 import { formatMoney } from '../../domain/money';
+import { aiEnabled } from '../../services/api';
 import { shareText } from '../../services/files';
 import { useStore } from '../../state/store';
 import { AddExpenseButton } from '../../ui/AddButton';
@@ -53,13 +54,15 @@ export default function Expenses() {
         </>
       }
     >
-      <View style={styles.card}>
-        <T w="600" size={17}>Anota más rápido</T>
-        <Row>
-          <Button label="Escribir con IA" variant="violet" style={{ flex: 1 }} onPress={() => router.push('/anotar?modo=ia')} />
-          <Button label="Escanear ticket" variant="outline" style={{ flex: 1 }} onPress={() => router.push('/anotar?modo=ticket')} />
-        </Row>
-      </View>
+      {aiEnabled ? (
+        <View style={styles.card}>
+          <T w="600" size={17}>Anota más rápido</T>
+          <Row>
+            <Button label="Escribir con IA" variant="violet" style={{ flex: 1 }} onPress={() => router.push('/anotar?modo=ia')} />
+            <Button label="Escanear ticket" variant="outline" style={{ flex: 1 }} onPress={() => router.push('/anotar?modo=ticket')} />
+          </Row>
+        </View>
+      ) : null}
 
       <SectionTitle title="Presupuestos" right={<Button label="Editar topes" variant="link" onPress={() => router.push('/topes')} />} />
       {budgets.length === 0 ? <Empty text="Pon un tope por categoría para saber cuándo frenar." /> : null}

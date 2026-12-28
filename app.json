@@ -16,11 +16,12 @@
       "expo-router",
       "expo-font",
       "expo-sqlite",
-      ["expo-splash-screen", { "backgroundColor": "#5B3FD6" }],
-      ["expo-image-picker", {
-        "cameraPermission": "Zentavo usa la cámara para leer tus tickets de compra.",
-        "photosPermission": "Zentavo abre tus fotos para leer tickets de compra."
-      }]
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#5B3FD6"
+        }
+      ]
     ]
   }
 }
