@@ -103,6 +103,7 @@ SCREENS = [
     ('09-tabla', 'tabla?id=demo-debt-1', 'meses', False),
     ('10-meta', 'meta', 'Cerrar', False),
     ('11-topes', 'topes', 'Cerrar', False),
+    ('14-privacidad', 'privacidad', 'En resumen', True),
 ]
 for name, route, expected, scroll in SCREENS:
     try:
