@@ -57,9 +57,18 @@ Para Google Play usa `--profile production`, que genera el archivo AAB.
 Los montos se guardan en centavos. Para cambiar el esquema se agrega una migración nueva en
 `src/data/db.ts`; las anteriores no se editan.
 
+## Política de privacidad
+
+Google Play pide una dirección pública. La página está en `docs/privacidad.html`: en GitHub,
+*Settings → Pages → Deploy from a branch → `main` / `docs`*, y queda en
+<https://carlossalazar7.github.io/zentavo-app/privacidad.html>.
+
+El texto se edita en `src/domain/privacy.ts` (lo usa también la app) y luego `npm run privacy`.
+Antes de activar la IA hay que actualizarlo y volver a publicar.
+
 ## Falta antes de publicar
 
 - Icono y pantalla de inicio propios.
 - Si se activa la IA: proteger la API y alojarla (por ejemplo, Cloud Run).
-- Política de privacidad y formularios de Google Play.
+- Activar la página de privacidad y llenar los formularios de Google Play.
 - Selector de fecha nativo (hoy la fecha se escribe).
