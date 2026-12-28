@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Zentavo",
+    "slug": "zentavo",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "zentavo",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.carlossalazar.zentavo"
+    },
+    "ios": {
+      "bundleIdentifier": "com.carlossalazar.zentavo"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-sqlite",
+      ["expo-splash-screen", { "backgroundColor": "#5B3FD6" }],
+      ["expo-image-picker", {
+        "cameraPermission": "Zentavo usa la cámara para leer tus tickets de compra.",
+        "photosPermission": "Zentavo abre tus fotos para leer tickets de compra."
+      }]
+    ]
+  }
+}

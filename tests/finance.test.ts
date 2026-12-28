@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { expensesForMonth, isValidDate, shiftMonth } from '../src/domain/dates';
+import { debtMetrics, monthSummary, simulateStrategy, orderDebts, amortizationSchedule, upcomingPayments } from '../src/domain/finance';
+import { formatMoney, parseMoney } from '../src/domain/money';
+import { expensesToCsv } from '../src/domain/csv';
+import { DEFAULT_PLAN } from '../src/domain/categories';
+import type { Debt, Expense, Profile } from '../src/domain/types';
+
+const profile: Profile = {
+  id: 'p', name: 'Personal', kind: 'Personal', salaryCents: 85000, extraIncomeCents: 0,
+  payFrequency: 'Quincenal', currency: 'USD', currencySymbol: '$', plan: DEFAULT_PLAN,
+};
+
+const expense = (over: Partial<Expense>): Expense => ({
+  id: 'e', profileId: 'p', title: 'Gasto', amountCents: 1000, category: 'Otros Imprevistos', type: 'Deseo',
+  date: '2026-12-10', paymentMethod: 'Efectivo', isRecurring: false, isLeak: false,
+  installmentNumber: null, totalInstallments: null, notes: '', ...over,
+});
+
+const debt = (over: Partial<Debt>): Debt => ({
+  id: 'd', profileId: 'p', name: 'Deuda', creditor: '', balanceCents: 120000, monthlyPaymentCents: 9500,
+  minimumPaymentCents: 0, annualRate: 36, dueDay: 15, category: 'Tarjeta de Crédito', paidMonth: null, notes: '', ...over,
+});
+
+const card = debt({ id: 'a' });
+const loan = debt({ id: 'b', balanceCents: 60000, monthlyPaymentCents: 5000, annualRate: 18, dueDay: 30 });
+
+test('resumen del mes: disponible y gasto diario', () => {
+  const s = monthSummary(profile, [expense({ amountCents: 50000 })], [card, loan], new Date(2026, 11, 26));
+  assert.equal(s.available, 20500);
+  assert.equal(s.daysLeft, 6);
+  assert.equal(s.perDay, 3416);
+  assert.equal(s.usedPct, 76);
+  assert.equal(s.elapsedPct, 84);
+  assert.equal(s.status, 'bien');
+});
+
+test('las cuotas registradas como gasto no se cuentan dos veces', () => {
+  const paid = expense({ type: 'Deuda', amountCents: 9500 });
+  const s = monthSummary(profile, [paid], [card], new Date(2026, 11, 26));
+  assert.equal(s.available, 85000 - 9500);
+});
+
+test('recurrentes y cuotas pasan a meses siguientes', () => {
+  const items = [
+    expense({ id: '1', title: 'Música', isRecurring: true, date: '2026-10-18' }),
+    expense({ id: '2', title: 'Teléfono', installmentNumber: 1, totalInstallments: 3, date: '2026-11-05' }),
+  ];
+  assert.deepEqual(expensesForMonth(items, '2026-12').map((e) => [e.title, e.installmentNumber]), [['Teléfono', 2], ['Música', null]]);
+  assert.equal(expensesForMonth(items, '2027-02').length, 1);
+  assert.equal(shiftMonth('2026-12', 1), '2027-01');
+  assert.equal(shiftMonth('2027-01', -1), '2026-12');
+  assert.equal(isValidDate('2026-02-30'), false);
+});
+
+test('avalancha paga menos interés que bola de nieve', () => {
+  const avalanche = simulateStrategy(orderDebts([card, loan], 'avalancha'), 2500);
+  const snowball = simulateStrategy(orderDebts([card, loan], 'nieve'), 2500);
+  assert.equal(avalanche.months, 13);
+  assert.ok(Math.abs(avalanche.interestCents - 31440) <= 2);
+  assert.ok(Math.abs(snowball.interestCents - 33998) <= 2);
+});
+
+test('una cuota que no cubre el interés nunca termina', () => {
+  const stuck = debt({ monthlyPaymentCents: 1000 });
+  assert.equal(amortizationSchedule(stuck).neverPaysOff, true);
+  assert.equal(simulateStrategy([stuck]).neverPaysOff, true);
+  assert.equal(amortizationSchedule(card).rows.at(-1)!.balanceCents, 0);
+});
+
+test('nivel de deuda y próximos pagos', () => {
+  assert.equal(debtMetrics([card, loan], 85000).level, 'Excelente');
+  const next = upcomingPayments([debt({ paidMonth: '2026-12' }), loan], new Date(2026, 11, 26));
+  assert.deepEqual(next.map((p) => [p.date, p.days]), [['2026-12-30', 4], ['2027-01-15', 20]]);
+});
+
+test('montos: lo que se escribe y lo que se muestra', () => {
+  assert.equal(parseMoney('$6.75'), 675);
+  assert.equal(parseMoney('6,75'), 675);
+  assert.equal(parseMoney('1,234.5'), 123450);
+  assert.equal(parseMoney('1,234'), 123400);
+  assert.equal(parseMoney('abc'), null);
+  assert.equal(formatMoney(180000), '$1,800');
+  assert.equal(formatMoney(-675), '-$6.75');
+});
+
+test('el CSV no deja pasar fórmulas', () => {
+  assert.match(expensesToCsv([expense({ title: '=HYPERLINK("x")' })]), /'=HYPERLINK/);
+});

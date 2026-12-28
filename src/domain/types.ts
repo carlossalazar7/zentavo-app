@@ -1,0 +1,86 @@
+// Los montos se guardan siempre en centavos (enteros).
+
+export type ProfileKind = 'Personal' | 'Trabajo' | 'Empresa' | 'Otro';
+export type PayFrequency = 'Mensual' | 'Quincenal' | 'Semanal';
+export type ExpenseType = 'Necesidad' | 'Deseo' | 'Deuda';
+export type PaymentMethod =
+  | 'Efectivo'
+  | 'Tarjeta de Débito'
+  | 'Tarjeta de Crédito'
+  | 'Transferencia'
+  | 'Mercado Pago / Billetera Virtual';
+
+export interface Plan {
+  id: string;
+  name: string;
+  needs: number; // porcentajes
+  wants: number;
+  debts: number;
+  savings: number;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  kind: ProfileKind;
+  salaryCents: number;
+  extraIncomeCents: number;
+  payFrequency: PayFrequency;
+  currency: string;
+  currencySymbol: string;
+  plan: Plan;
+}
+
+export interface Expense {
+  id: string;
+  profileId: string;
+  title: string;
+  amountCents: number;
+  category: string;
+  type: ExpenseType;
+  date: string; // YYYY-MM-DD local
+  paymentMethod: PaymentMethod;
+  isRecurring: boolean;
+  isLeak: boolean;
+  installmentNumber: number | null;
+  totalInstallments: number | null;
+  notes: string;
+}
+
+export interface Debt {
+  id: string;
+  profileId: string;
+  name: string;
+  creditor: string;
+  balanceCents: number;
+  monthlyPaymentCents: number;
+  minimumPaymentCents: number;
+  annualRate: number; // % anual
+  dueDay: number | null;
+  category: string;
+  paidMonth: string | null; // YYYY-MM
+  notes: string;
+}
+
+export interface Goal {
+  id: string;
+  profileId: string;
+  name: string;
+  targetCents: number;
+  currentCents: number;
+}
+
+export interface Budget {
+  id: string;
+  profileId: string;
+  category: string;
+  limitCents: number;
+}
+
+export interface ChatMessage {
+  id: string;
+  profileId: string;
+  role: 'user' | 'model';
+  content: string;
+  createdAt: string;
+}
