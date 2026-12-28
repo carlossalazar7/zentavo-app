@@ -3,6 +3,7 @@ import { openDatabaseSync } from 'expo-sqlite';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { SqlDb } from '../data/db';
 import { createRepository, type Repository } from '../data/repository';
+import { seedDemo } from './demo';
 
 let repository: Repository | null = null;
 
@@ -16,6 +17,7 @@ function getRepository(): Repository {
       withTransactionSync: (task) => native.withTransactionSync(task),
     };
     repository = createRepository(db, randomUUID);
+    if (process.env.EXPO_PUBLIC_DEMO === '1') seedDemo(repository);
   }
   return repository;
 }
