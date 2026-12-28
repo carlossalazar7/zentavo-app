@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { createBackup, parseBackup } from '../domain/backup';
@@ -55,6 +56,8 @@ export default function Settings() {
           }
         }}
       />
+
+      <Button label="Políticas y privacidad" variant="outline" onPress={() => router.push('/privacidad')} />
 
       <View style={{ gap: 4 }}>
         <Button
