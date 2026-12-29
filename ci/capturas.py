@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Instala el APK en el emulador, recorre las pantallas y guarda capturas en out/."""
-import glob, io, os, pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
+import datetime, glob, io, os, pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
 
 APP = 'com.carlossalazar.zentavo'
 OUT = pathlib.Path('out')
@@ -222,6 +222,12 @@ try:
     tap(reach('Fecha:'))
     shot('16-calendario')
     record('calendario', find('Hoy') is not None and find('Cerrar') is not None)
+    # Cada fecha debe quedar bajo su día: el 1 del mes actual contra la cabecera que le toca.
+    today = datetime.date.fromisoformat(shell('date +%F').strip())
+    header = find(['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'][today.replace(day=1).weekday()])
+    first = next(n for n in nodes() if (n.get('content-desc') or '').startswith('1 de '))
+    record('calendario-columnas', abs(center(header)[0] - center(first)[0]) < 20 and find('Do') is not None
+           and abs(center(find('Do'))[1] - center(find('Lu'))[1]) < 10)
 except Exception as error:
     record('calendario', False, repr(error))
 
