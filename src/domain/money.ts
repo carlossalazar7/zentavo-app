@@ -1,7 +1,13 @@
+function withThousands(digits: string) {
+  let out = digits;
+  for (let i = digits.length - 3; i > 0; i -= 3) out = `${out.slice(0, i)},${out.slice(i)}`;
+  return out;
+}
+
 /** "$1,234.50". No depende de Intl, que varía según el teléfono. */
 export function formatMoney(cents: number, symbol = '$'): string {
   const value = Math.round(Math.abs(cents));
-  const whole = String(Math.floor(value / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const whole = withThousands(String(Math.floor(value / 100)));
   const rest = value % 100;
   const decimals = rest === 0 ? '' : `.${String(rest).padStart(2, '0')}`;
   return `${cents < 0 && value > 0 ? '-' : ''}${symbol}${whole}${decimals}`;

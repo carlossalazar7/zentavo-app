@@ -33,7 +33,7 @@ type Store = ReturnType<typeof snapshot> & {
 
 const StoreContext = createContext<Store | null>(null);
 
-export function StoreProvider({ children }: { children: ReactNode }) {
+export function StoreProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [data, setData] = useState(() => snapshot(getRepository()));
   const store = useMemo<Store>(() => {
     const repo = getRepository();

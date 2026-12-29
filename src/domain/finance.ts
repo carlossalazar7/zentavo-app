@@ -20,6 +20,12 @@ export function togglePaid(debt: Debt, month: string): Debt {
   return { ...debt, paidMonth: month, paidCents: principal, balanceCents: debt.balanceCents - principal };
 }
 
+function monthStatus(income: number, available: number, onPace: boolean) {
+  if (income <= 0) return 'sin-ingreso';
+  if (available < 0) return 'excedido';
+  return onPace ? 'bien' : 'rapido';
+}
+
 /** Lo que muestra Inicio: cuánto queda y cuánto se puede gastar al día. */
 export function monthSummary(profile: Profile, expenses: Expense[], debts: Debt[], now: Date = new Date()) {
   const month = currentMonth(now);
@@ -35,8 +41,7 @@ export function monthSummary(profile: Profile, expenses: Expense[], debts: Debt[
   const usedPct = income > 0 ? Math.round(((spent + committedDebt) / income) * 100) : 0;
   const elapsedPct = Math.round((day / length) * 100);
 
-  const status: 'sin-ingreso' | 'bien' | 'rapido' | 'excedido' =
-    income <= 0 ? 'sin-ingreso' : available < 0 ? 'excedido' : usedPct <= elapsedPct ? 'bien' : 'rapido';
+  const status = monthStatus(income, available, usedPct <= elapsedPct);
 
   return {
     month,
@@ -52,14 +57,19 @@ export function monthSummary(profile: Profile, expenses: Expense[], debts: Debt[
   };
 }
 
+/** Qué tan pesadas son las cuotas frente al ingreso (porcentaje). */
+function debtLevel(ratio: number) {
+  if (ratio <= 20) return 'Excelente';
+  if (ratio <= 35) return 'Saludable';
+  return ratio <= 45 ? 'Alerta' : 'Crítico';
+}
+
 export function debtMetrics(debts: Debt[], income: number) {
   const open = openDebts(debts);
   const balance = sum(open, (d) => d.balanceCents);
   const committed = sum(open, (d) => d.monthlyPaymentCents);
   const ratio = income > 0 ? (committed / income) * 100 : 0;
-  const level: 'Excelente' | 'Saludable' | 'Alerta' | 'Crítico' =
-    ratio <= 20 ? 'Excelente' : ratio <= 35 ? 'Saludable' : ratio <= 45 ? 'Alerta' : 'Crítico';
-  return { balance, committed, ratio: Math.round(ratio), level };
+  return { balance, committed, ratio: Math.round(ratio), level: debtLevel(ratio) };
 }
 
 export type Strategy = 'avalancha' | 'nieve';

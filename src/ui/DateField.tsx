@@ -5,12 +5,12 @@ import { Button, Row, styles, T } from './components';
 import { colors } from './theme';
 
 /** Campo de fecha que abre un calendario. Con `fixedMonth` solo deja elegir días de ese mes. */
-export function DateField({ label, value, onChange, fixedMonth }: {
+export function DateField({ label, value, onChange, fixedMonth }: Readonly<{
   label: string;
   value: string;
   onChange: (date: string) => void;
   fixedMonth?: string;
-}) {
+}>) {
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(value.slice(0, 7));
   const today = todayLocal();

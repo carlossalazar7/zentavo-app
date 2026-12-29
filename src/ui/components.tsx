@@ -8,7 +8,7 @@ import { colors, fonts, type Weight } from './theme';
 
 /** Texto en Fredoka. Con fuentes propias el grosor se elige por familia, no con fontWeight. */
 export function T({ w = '400', size = 15, color = colors.ink, style, ...props }:
-  TextProps & { w?: Weight; size?: number; color?: string }) {
+  Readonly<TextProps & { w?: Weight; size?: number; color?: string }>) {
   return (
     <Text
       {...props}
@@ -17,7 +17,7 @@ export function T({ w = '400', size = 15, color = colors.ink, style, ...props }:
   );
 }
 
-export function Screen({ header, children, footer }: { header: ReactNode; children: ReactNode; footer?: ReactNode }) {
+export function Screen({ header, children, footer }: Readonly<{ header: ReactNode; children: ReactNode; footer?: ReactNode }>) {
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding">
@@ -31,11 +31,11 @@ export function Screen({ header, children, footer }: { header: ReactNode; childr
   );
 }
 
-export function Row({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Row({ children, style }: Readonly<{ children: ReactNode; style?: StyleProp<ViewStyle> }>) {
   return <View style={[styles.row, style]}>{children}</View>;
 }
 
-export function HeaderTitle({ title, right }: { title: string; right?: ReactNode }) {
+export function HeaderTitle({ title, right }: Readonly<{ title: string; right?: ReactNode }>) {
   return (
     <Row>
       <T w="600" size={24} color={colors.white} accessibilityRole="header">{title}</T>
@@ -44,7 +44,7 @@ export function HeaderTitle({ title, right }: { title: string; right?: ReactNode
   );
 }
 
-export function SectionTitle({ title, right }: { title: string; right?: ReactNode }) {
+export function SectionTitle({ title, right }: Readonly<{ title: string; right?: ReactNode }>) {
   return (
     <Row>
       <T w="600" size={19} accessibilityRole="header">{title}</T>
@@ -65,14 +65,19 @@ const buttonStyles = {
   danger: { bg: 'transparent', fg: colors.red, border: 'transparent' },
 };
 
-export function Button({ label, onPress, variant = 'ink', disabled, style, size = 15 }: {
+function buttonOpacity(disabled: boolean | undefined, pressed: boolean) {
+  if (disabled) return 0.5;
+  return pressed ? 0.75 : 1;
+}
+
+export function Button({ label, onPress, variant = 'ink', disabled, style, size = 15 }: Readonly<{
   label: string;
   onPress: () => void;
   variant?: keyof typeof buttonStyles;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   size?: number;
-}) {
+}>) {
   const v = buttonStyles[variant];
   return (
     <Pressable
@@ -82,7 +87,7 @@ export function Button({ label, onPress, variant = 'ink', disabled, style, size 
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: v.bg, borderColor: v.border, opacity: disabled ? 0.5 : pressed ? 0.75 : 1 },
+        { backgroundColor: v.bg, borderColor: v.border, opacity: buttonOpacity(disabled, pressed) },
         style,
       ]}
     >
@@ -91,7 +96,7 @@ export function Button({ label, onPress, variant = 'ink', disabled, style, size 
   );
 }
 
-export function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+export function Chip({ label, active, onPress }: Readonly<{ label: string; active: boolean; onPress: () => void }>) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -104,12 +109,12 @@ export function Chip({ label, active, onPress }: { label: string; active: boolea
   );
 }
 
-export function Segmented<V extends string>({ options, value, onChange, light }: {
+export function Segmented<V extends string>({ options, value, onChange, light }: Readonly<{
   options: { value: V; label: string }[];
   value: V;
   onChange: (value: NoInfer<V>) => void;
   light?: boolean;
-}) {
+}>) {
   return (
     <View style={styles.segmented}>
       {options.map((option) => {
@@ -133,7 +138,7 @@ export function Segmented<V extends string>({ options, value, onChange, light }:
 }
 
 export function Bar({ pct, color = colors.violet, track = colors.lavender, height = 10 }:
-  { pct: number; color?: string; track?: string; height?: number }) {
+  Readonly<{ pct: number; color?: string; track?: string; height?: number }>) {
   const width = `${Math.max(0, Math.min(100, pct))}%` as const;
   return (
     <View style={{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }}>
@@ -142,7 +147,7 @@ export function Bar({ pct, color = colors.violet, track = colors.lavender, heigh
   );
 }
 
-export function Field({ label, style, ...props }: TextInputProps & { label?: string }) {
+export function Field({ label, style, ...props }: Readonly<TextInputProps & { label?: string }>) {
   return (
     <View style={{ gap: 6 }}>
       {label ? <T w="500">{label}</T> : null}
@@ -156,7 +161,7 @@ export function Field({ label, style, ...props }: TextInputProps & { label?: str
   );
 }
 
-export function Empty({ text }: { text: string }) {
+export function Empty({ text }: Readonly<{ text: string }>) {
   return (
     <View style={{ padding: 16, borderRadius: 20, backgroundColor: colors.lavender }}>
       <T color={colors.muted}>{text}</T>

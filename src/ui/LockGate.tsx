@@ -1,3 +1,4 @@
+import { allowScreenCaptureAsync, preventScreenCaptureAsync } from 'expo-screen-capture';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, BackHandler, Image, Modal, View } from 'react-native';
 import { authenticate } from '../services/lock';
@@ -8,11 +9,18 @@ import { colors } from './theme';
 const GRACE_MS = 30_000; // salir un momento (compartir un archivo, por ejemplo) no vuelve a pedir la huella
 
 /** Si el bloqueo está activado, tapa la app hasta que la persona se identifique. */
-export function LockGate({ children }: { children: ReactNode }) {
+export function LockGate({ children }: Readonly<{ children: ReactNode }>) {
   const { repo } = useStore();
   const [locked, setLocked] = useState(() => repo.setting('lock') === 'on');
   const busy = useRef(false);
   const leftAt = useRef<number | null>(null);
+  const lockOn = repo.setting('lock') === 'on';
+
+  // Con el bloqueo activado, los montos no salen en capturas ni en la lista de apps recientes.
+  useEffect(() => {
+    const change = lockOn ? preventScreenCaptureAsync() : allowScreenCaptureAsync();
+    change.catch((error) => console.warn('No se pudo cambiar la protección de pantalla', error));
+  }, [lockOn]);
 
   const unlock = useCallback(async () => {
     if (busy.current) return;

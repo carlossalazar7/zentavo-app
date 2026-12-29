@@ -61,7 +61,7 @@ export function privacyPolicy(ai = false): Section[] {
       title: 'Cómo se protegen',
       paragraphs: [
         'Los datos quedan en el espacio privado de la app, protegido por Android y por el bloqueo de tu teléfono. La app no agrega cifrado propio.',
-        'Puedes pedir que la app se abra solo con tu huella o el PIN del teléfono. Android hace la comprobación: la app nunca recibe ni guarda tu huella.',
+        'Puedes pedir que la app se abra solo con tu huella o el PIN del teléfono. Android hace la comprobación: la app nunca recibe ni guarda tu huella. Con el bloqueo activado, la app también se oculta en las capturas de pantalla y en la lista de apps recientes.',
       ],
     },
     {
@@ -109,8 +109,9 @@ const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;
 /** Página pública que pide Google Play: una dirección web abierta, sin iniciar sesión. */
 export function privacyHtml(ai = false): string {
   const linked = (text: string) => escape(text).replace(CONTACT_URL, `<a href="${CONTACT_URL}">${CONTACT_URL}</a>`);
+  const paragraphs = (section: Section) => section.paragraphs.map((p) => `<p>${linked(p)}</p>`).join('\n');
   const block = (sections: Section[]) =>
-    sections.map((s) => `<h3>${escape(s.title)}</h3>\n${s.paragraphs.map((p) => `<p>${linked(p)}</p>`).join('\n')}`).join('\n');
+    sections.map((s) => `<h3>${escape(s.title)}</h3>\n${paragraphs(s)}`).join('\n');
   return `<!doctype html>
 <html lang="es">
 <head>

@@ -14,7 +14,7 @@ const TABS = [
   { route: 'asesor', href: '/asesor', label: 'Asesor' },
 ] as const;
 
-export function BottomBar({ state }: BottomTabBarProps) {
+export function BottomBar({ state }: Readonly<BottomTabBarProps>) {
   const insets = useSafeAreaInsets();
   const current = state.routes[state.index]?.name;
   return (
