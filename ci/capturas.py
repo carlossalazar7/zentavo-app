@@ -60,6 +60,17 @@ def shot(name):
     (OUT / f'{name}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
 
 
+def hidden_from_capture():
+    # Con la protección puesta, Android entrega en negro el contenido de la ventana.
+    from PIL import Image
+    shot('pantalla')
+    image = Image.open(OUT / 'pantalla.png').convert('RGB')
+    (OUT / 'pantalla.png').unlink()
+    width, height = image.size
+    points = [image.getpixel((width * x // 10, height * y // 10)) for x in (2, 5, 8) for y in (2, 4, 6, 8)]
+    return all(max(point) < 10 for point in points)
+
+
 def open_screen(route, expected):
     shell(f'am force-stop {APP}')
     shell(f"am start -W -a android.intent.action.VIEW -d 'zentavo://{route}' {APP}")
@@ -163,6 +174,7 @@ aapt = sorted(glob.glob(os.environ['ANDROID_HOME'] + '/build-tools/*/aapt'))[-1]
 permissions = subprocess.run([aapt, 'dump', 'permissions', sys.argv[1]], capture_output=True, text=True).stdout
 (OUT / 'permisos.txt').write_text(permissions)
 record('sin-permiso-de-camara', 'CAMERA' not in permissions and 'RECORD_AUDIO' not in permissions)
+record('sin-permiso-de-fotos', 'READ_MEDIA' not in permissions and 'EXTERNAL_STORAGE' not in permissions)
 
 # Prueba real: anotar un gasto tocando la pantalla y comprobar que aparece en la lista.
 try:
@@ -268,7 +280,20 @@ try:
     record('pide-pin-al-abrir', find('Puedes gastar') is None)
     enter_pin()
     record('entra-con-pin', wait_for('Puedes gastar', 30) is not None)
-    shot('23-desbloqueada')
+    time.sleep(3)
+    record('captura-en-negro-con-bloqueo', hidden_from_capture())
+    shell('input keyevent KEYCODE_APP_SWITCH')
+    time.sleep(3)
+    shot('24-recientes')
+    shell('input keyevent 3')
+    time.sleep(2)
+    open_screen('ajustes', 'Perfil y ajustes')
+    enter_pin()
+    tap(switch('Bloquear la app'))
+    enter_pin()
+    record('bloqueo-desactivado', switch('Bloquear la app').get('checked') == 'false')
+    time.sleep(2)
+    record('captura-normal-sin-bloqueo', not hidden_from_capture())
 except Exception as error:
     record('bloqueo', False, repr(error))
 finally:
