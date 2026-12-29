@@ -118,6 +118,13 @@ export function monthGrid(yyyyMm: string): (number | null)[] {
   return [...Array<null>(blanks).fill(null), ...Array.from({ length: daysInMonth(yyyyMm) }, (_, i) => i + 1)];
 }
 
+/** El mes en filas de 7 días, de lunes a domingo; `null` donde no hay día. */
+export function monthWeeks(yyyyMm: string): (number | null)[][] {
+  const days = monthGrid(yyyyMm);
+  return Array.from({ length: Math.ceil(days.length / 7) }, (_, week) =>
+    Array.from({ length: 7 }, (_, day) => days[week * 7 + day] ?? null));
+}
+
 export function longDate(date: string): string {
   return `${Number(date.slice(8, 10))} de ${MONTHS[Number(date.slice(5, 7)) - 1]} de ${date.slice(0, 4)}`;
 }
