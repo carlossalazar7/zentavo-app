@@ -1,0 +1,38 @@
+name: Análisis
+on:
+  push:
+    branches: [analisis]
+
+permissions:
+  contents: read
+
+jobs:
+  analisis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - name: Auditoría de dependencias de la app (solo las que van en la app)
+        run: npm audit --omit=dev || true
+      - name: Auditoría de dependencias del servidor
+        run: cd server && npm install --no-audit --no-fund && npm audit --omit=dev || true
+      - name: Reglas de Sonar
+        run: |
+          mkdir /tmp/lint && cd /tmp/lint && npm init -y > /dev/null
+          npm install --no-audit --no-fund eslint@9 eslint-plugin-sonarjs typescript-eslint typescript@6.0.3 > /dev/null
+          cd "$GITHUB_WORKSPACE"
+          cat > /tmp/lint/eslint.config.mjs <<'CONFIG'
+          import sonarjs from 'eslint-plugin-sonarjs';
+          import tseslint from 'typescript-eslint';
+          export default [
+            { files: ['**/*.{ts,tsx}'], languageOptions: { parser: tseslint.parser, parserOptions: { projectService: true, tsconfigRootDir: process.env.GITHUB_WORKSPACE } } },
+            sonarjs.configs.recommended,
+          ];
+          CONFIG
+          cp /tmp/lint/eslint.config.mjs ./eslint.analisis.mjs
+          ln -s /tmp/lint/node_modules/eslint-plugin-sonarjs node_modules/eslint-plugin-sonarjs
+          ln -s /tmp/lint/node_modules/typescript-eslint node_modules/typescript-eslint
+          NODE_PATH=/tmp/lint/node_modules /tmp/lint/node_modules/.bin/eslint -c eslint.analisis.mjs src tests tools || true
