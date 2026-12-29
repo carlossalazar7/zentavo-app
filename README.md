@@ -78,7 +78,6 @@ Antes de activar la IA hay que actualizarlo y volver a publicar.
 
 ## Falta antes de publicar
 
-- Icono y pantalla de inicio propios.
-- Si se activa la IA: proteger la API y alojarla (por ejemplo, Cloud Run).
 - Activar la página de privacidad y llenar los formularios de Google Play.
-- Selector de fecha nativo (hoy la fecha se escribe).
+- Probar en un teléfono real la huella, los avisos de pago y la importación del respaldo.
+- Si se activa la IA: proteger la API y alojarla (por ejemplo, Cloud Run).

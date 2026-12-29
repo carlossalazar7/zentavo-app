@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Switch, View } from 'react-native';
 import { CURRENCIES } from '../domain/categories';
 import { parseMoney } from '../domain/money';
 import type { PayFrequency, Profile } from '../domain/types';
 import { exportBackup, importBackup } from '../services/backup';
+import { authenticate, canLock } from '../services/lock';
+import { allowReminders } from '../services/reminders';
 import { useStore } from '../state/store';
-import { Button, Chip, Field, HeaderTitle, Screen, SectionTitle, Segmented, T } from '../ui/components';
+import { Button, Chip, Field, HeaderTitle, Row, Screen, SectionTitle, Segmented, T } from '../ui/components';
 import { closeForm } from '../ui/form';
 import { colors } from '../ui/theme';
 
@@ -34,6 +36,28 @@ export default function Settings() {
       {/* La clave reinicia el formulario al cambiar de perfil. */}
       <Income key={profile.id} profile={profile} onSave={(p) => change((r) => r.saveProfile(p))} />
 
+      <SectionTitle title="Avisos y seguridad" />
+      <Toggle
+        label="Avisarme antes de pagar" help="Un aviso a las 9:00 del día anterior, para las deudas con día de pago."
+        value={repo.setting('reminders') === 'on'}
+        onChange={async (on) => {
+          if (on && !(await allowReminders())) {
+            return Alert.alert('Faltan las notificaciones', 'Activa las notificaciones de Zentavo en los ajustes del teléfono.');
+          }
+          change((r) => r.setSetting('reminders', on ? 'on' : 'off'));
+        }}
+      />
+      <Toggle
+        label="Bloquear la app" help="Pide tu huella o el PIN del teléfono al abrir Zentavo."
+        value={repo.setting('lock') === 'on'}
+        onChange={async (on) => {
+          if (on && !(await canLock())) {
+            return Alert.alert('Falta un bloqueo', 'Primero pon huella, PIN o patrón en los ajustes del teléfono.');
+          }
+          if (await authenticate()) change((r) => r.setSetting('lock', on ? 'on' : 'off'));
+        }}
+      />
+
       <SectionTitle title="Copia de seguridad" />
       <T size={14} color={colors.muted}>Tus datos se guardan solo en este teléfono. Si lo cambias o borras la app, se pierden sin una copia.</T>
       <Button label="Guardar una copia de mis datos" variant="soft" onPress={() => exportBackup(repo, change)} />
@@ -52,6 +76,20 @@ export default function Settings() {
         />
       </View>
     </Screen>
+  );
+}
+
+function Toggle({ label, help, value, onChange }: {
+  label: string; help: string; value: boolean; onChange: (value: boolean) => void;
+}) {
+  return (
+    <Row>
+      <View style={{ flex: 1 }}>
+        <T w="500">{label}</T>
+        <T size={13} color={colors.muted}>{help}</T>
+      </View>
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.violet }} />
+    </Row>
   );
 }
 
