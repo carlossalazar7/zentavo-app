@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Instala el APK en el emulador, recorre las pantallas y guarda capturas en out/."""
-import glob, os, pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
+import glob, io, os, pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
 
 APP = 'com.carlossalazar.zentavo'
 OUT = pathlib.Path('out')
@@ -57,15 +57,19 @@ def tap(node):
 
 
 def shot(name):
-    (OUT / f'{name}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+    image = adb('exec-out', 'screencap', '-p')
+    # Android no entrega ninguna imagen de una ventana protegida.
+    if image:
+        (OUT / f'{name}.png').write_bytes(image)
 
 
 def hidden_from_capture():
-    # Con la protección puesta, Android entrega en negro el contenido de la ventana.
+    # Con la protección puesta, Android no entrega la captura o la entrega en negro.
     from PIL import Image
-    shot('pantalla')
-    image = Image.open(OUT / 'pantalla.png').convert('RGB')
-    (OUT / 'pantalla.png').unlink()
+    data = adb('exec-out', 'screencap', '-p')
+    if not data:
+        return True
+    image = Image.open(io.BytesIO(data)).convert('RGB')
     width, height = image.size
     points = [image.getpixel((width * x // 10, height * y // 10)) for x in (2, 5, 8) for y in (2, 4, 6, 8)]
     return all(max(point) < 10 for point in points)
