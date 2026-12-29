@@ -3,12 +3,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Switch, View } from 'react-native';
 import { CATEGORIES, matchCategory, PAYMENT_METHODS } from '../domain/categories';
-import { isValidDate, todayLocal } from '../domain/dates';
+import {
+  currentMonth, isFromEarlierMonth, isValidDate, monthName, occurrence, repeats, retireOlder, seriesKey, todayLocal,
+} from '../domain/dates';
 import { formatMoney, parseMoney, toCents } from '../domain/money';
 import type { Expense, ExpenseType, PaymentMethod } from '../domain/types';
 import { aiEnabled, askAi } from '../services/api';
 import { useStore } from '../state/store';
 import { Button, Chip, Field, HeaderTitle, Row, Screen, Segmented, T } from '../ui/components';
+import { DateField } from '../ui/DateField';
 import { colors } from '../ui/theme';
 
 type Mode = 'mano' | 'ia' | 'ticket';
@@ -23,9 +26,13 @@ const typeOf = (value: string | undefined, fallback: ExpenseType): ExpenseType =
   value === 'Necesidad' || value === 'Deseo' || value === 'Deuda' ? value : fallback;
 
 export default function AddExpense() {
-  const params = useLocalSearchParams<{ id?: string; modo?: Mode }>();
+  const params = useLocalSearchParams<{ id?: string; mes?: string; modo?: Mode }>();
   const { profile, expenses, repo, change } = useStore();
-  const editing = expenses.find((e) => e.id === params.id);
+  const source = expenses.find((e) => e.id === params.id);
+  const viewMonth = params.mes ?? currentMonth();
+  // Un pago que viene de un mes anterior: los cambios valen desde el mes que se está viendo.
+  const fromEarlier = source && repeats(source) && isFromEarlierMonth(source, viewMonth) ? source : null;
+  const editing = fromEarlier ? occurrence(fromEarlier, viewMonth) : source;
 
   const [mode, setMode] = useState<Mode>(aiEnabled ? params.modo ?? 'mano' : 'mano');
   const [amount, setAmount] = useState(editing ? String(editing.amountCents / 100) : '');
@@ -110,25 +117,45 @@ export default function AddExpense() {
     const cents = parseMoney(amount);
     const total = inParts ? Math.floor(Number(installments)) : null;
     if (!cents) return Alert.alert('Falta el monto', 'Escribe cuánto gastaste.');
-    if (!isValidDate(date)) return Alert.alert('Revisa la fecha', 'Escríbela como año-mes-día, por ejemplo 2026-12-28.');
     if (inParts && !(total! >= 2)) return Alert.alert('Revisa las cuotas', 'Escribe en cuántas cuotas es (2 o más).');
-    change((r) =>
-      r.save('expenses', {
-        id: editing?.id ?? r.newId(), profileId: profile.id,
+    change((r) => {
+      const next: Expense = {
+        id: fromEarlier || !source ? r.newId() : source.id, profileId: profile.id,
         title: title.trim() || CATEGORIES.find((c) => c.name === category)!.short,
         amountCents: cents, category, type, date, paymentMethod: method,
         isRecurring: !inParts && recurring, isLeak: editing?.isLeak ?? false,
         installmentNumber: inParts ? editing?.installmentNumber ?? 1 : null,
-        totalInstallments: total, notes: notes.trim(),
-      }),
-    );
+        totalInstallments: total, notes: notes.trim(), endMonth: source?.endMonth ?? null,
+      };
+      if (fromEarlier) {
+        r.save('expenses', { ...fromEarlier, endMonth: viewMonth });
+      } else if (source && seriesKey(source) !== seriesKey(next)) {
+        retireOlder(expenses, source, source.date.slice(0, 7)).forEach((e) => r.save('expenses', e));
+      }
+      r.save('expenses', next);
+    });
     close();
   }
 
   function confirmDelete() {
-    Alert.alert('¿Borrar este gasto?', editing!.title, [
+    const message = editing && repeats(editing)
+      ? `Deja de contar desde ${monthName(editing.date.slice(0, 7)).toLowerCase()}. Los meses anteriores no cambian.`
+      : editing!.title;
+    Alert.alert('¿Borrar este gasto?', message, [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Borrar', style: 'destructive', onPress: () => { change((r) => r.remove('expenses', editing!.id)); close(); } },
+      {
+        text: 'Borrar', style: 'destructive',
+        onPress: () => {
+          change((r) => {
+            if (fromEarlier) return r.save('expenses', { ...fromEarlier, endMonth: viewMonth });
+            if (repeats(source!)) {
+              retireOlder(expenses, source!, source!.date.slice(0, 7)).forEach((e) => r.save('expenses', e));
+            }
+            r.remove('expenses', source!.id);
+          });
+          close();
+        },
+      },
     ]);
   }
 
@@ -185,7 +212,10 @@ export default function AddExpense() {
             />
           </View>
 
-          <Field label="Fecha (año-mes-día)" value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" />
+          {fromEarlier ? (
+            <T color={colors.muted}>Los cambios valen desde {monthName(viewMonth).toLowerCase()}. Los meses anteriores quedan igual.</T>
+          ) : null}
+          <DateField label="Fecha" value={date} onChange={setDate} fixedMonth={fromEarlier ? viewMonth : undefined} />
 
           <View style={{ gap: 6 }}>
             <T w="500">Pagaste con</T>

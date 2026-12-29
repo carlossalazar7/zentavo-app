@@ -33,9 +33,10 @@ def square(path, size, scale, color=LIME, accent=PINK, background=None, mode='RG
 
 
 def feature_graphic(path):
-    bold = FONTS / '600SemiBold/Fredoka_600SemiBold.ttf'
-    medium = FONTS / '500Medium/Fredoka_500Medium.ttf'
-    if not bold.exists() or not medium.exists():
+    # La carpeta interna del paquete cambia entre versiones: se busca por nombre.
+    bold = next(FONTS.rglob('Fredoka_600SemiBold.ttf'), None)
+    medium = next(FONTS.rglob('Fredoka_500Medium.ttf'), None)
+    if not bold or not medium:
         print(f'Sin la fuente Fredoka: no se genera {path}')
         return
     width, height = 1024 * SS, 500 * SS
@@ -73,5 +74,6 @@ square('assets/icon.png', 1024, 6.6, background=VIOLET, mode='RGB')
 square('assets/adaptive-foreground.png', 1024, 5.4)
 square('assets/adaptive-monochrome.png', 1024, 5.4, color=WHITE, accent=WHITE)
 square('assets/splash-icon.png', 1024, 6.0)
+square('assets/notification-icon.png', 96, 11.2, color=WHITE, accent=WHITE)
 square('store/icono-512.png', 512, 6.6, background=VIOLET)
 feature_graphic('store/grafico-1024x500.png')

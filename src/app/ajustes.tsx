@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
-import { createBackup, parseBackup } from '../domain/backup';
+import { Alert, Switch, View } from 'react-native';
 import { CURRENCIES } from '../domain/categories';
-import { todayLocal } from '../domain/dates';
 import { parseMoney } from '../domain/money';
 import type { PayFrequency, Profile } from '../domain/types';
-import { pickText, shareText } from '../services/files';
+import { exportBackup, importBackup } from '../services/backup';
+import { authenticate, canLock } from '../services/lock';
+import { allowReminders } from '../services/reminders';
 import { useStore } from '../state/store';
-import { Button, Chip, Field, HeaderTitle, Screen, SectionTitle, Segmented, T } from '../ui/components';
+import { Button, Chip, Field, HeaderTitle, Row, Screen, SectionTitle, Segmented, T } from '../ui/components';
 import { closeForm } from '../ui/form';
 import { colors } from '../ui/theme';
 
@@ -24,38 +24,44 @@ export default function Settings() {
         />
       ))}
       <NewProfile onCreate={(name) => change((r) => r.setSetting('active_profile', r.createProfile(name).id))} />
+      <ProfileName
+        key={`nombre-${profile.id}`} profile={profile}
+        onRename={(name) => change((r) => r.saveProfile({ ...profile, name }))}
+        onDelete={profiles.length > 1 ? () => confirm(
+          `¿Borrar el perfil ${profile.name}?`, 'Se borran el perfil y todo lo que anotaste en él. No se puede deshacer.',
+          () => change((r) => { r.deleteProfile(profile.id); r.setSetting('active_profile', r.profiles()[0]!.id); }),
+        ) : undefined}
+      />
 
       {/* La clave reinicia el formulario al cambiar de perfil. */}
       <Income key={profile.id} profile={profile} onSave={(p) => change((r) => r.saveProfile(p))} />
 
+      <SectionTitle title="Avisos y seguridad" />
+      <Toggle
+        label="Avisarme antes de pagar" help="Un aviso a las 9:00 del día anterior, para las deudas con día de pago."
+        value={repo.setting('reminders') === 'on'}
+        onChange={async (on) => {
+          if (on && !(await allowReminders())) {
+            return Alert.alert('Faltan las notificaciones', 'Activa las notificaciones de Zentavo en los ajustes del teléfono.');
+          }
+          change((r) => r.setSetting('reminders', on ? 'on' : 'off'));
+        }}
+      />
+      <Toggle
+        label="Bloquear la app" help="Pide tu huella o el PIN del teléfono al abrir Zentavo."
+        value={repo.setting('lock') === 'on'}
+        onChange={async (on) => {
+          if (on && !(await canLock())) {
+            return Alert.alert('Falta un bloqueo', 'Primero pon huella, PIN o patrón en los ajustes del teléfono.');
+          }
+          if (await authenticate()) change((r) => r.setSetting('lock', on ? 'on' : 'off'));
+        }}
+      />
+
       <SectionTitle title="Copia de seguridad" />
       <T size={14} color={colors.muted}>Tus datos se guardan solo en este teléfono. Si lo cambias o borras la app, se pierden sin una copia.</T>
-      <Button
-        label="Guardar una copia de mis datos" variant="soft"
-        onPress={() => {
-          const backup = createBackup(repo.profiles().map((p) => repo.exportProfile(p)));
-          shareText(`zentavo-${todayLocal()}.json`, JSON.stringify(backup), 'application/json').catch(() =>
-            Alert.alert('No se pudo compartir', 'Intenta de nuevo.'),
-          );
-        }}
-      />
-      <Button
-        label="Restaurar o importar de la versión web" variant="soft"
-        onPress={async () => {
-          try {
-            const text = await pickText();
-            if (text === null) return;
-            const data = parseBackup(text, repo.newId);
-            change((r) => {
-              r.importData(data);
-              r.setSetting('active_profile', data[0]!.profile.id);
-            });
-            Alert.alert('Listo', `Se importaron ${data.length} perfiles. Tus datos anteriores siguen ahí.`);
-          } catch (error) {
-            Alert.alert('No se pudo importar', error instanceof Error ? error.message : 'Archivo no válido.');
-          }
-        }}
-      />
+      <Button label="Guardar una copia de mis datos" variant="soft" onPress={() => exportBackup(repo, change)} />
+      <Button label="Restaurar o importar de la versión web" variant="soft" onPress={() => importBackup(repo, change)} />
 
       <Button label="Políticas y privacidad" variant="outline" onPress={() => router.push('/privacidad')} />
 
@@ -73,6 +79,20 @@ export default function Settings() {
   );
 }
 
+function Toggle({ label, help, value, onChange }: {
+  label: string; help: string; value: boolean; onChange: (value: boolean) => void;
+}) {
+  return (
+    <Row>
+      <View style={{ flex: 1 }}>
+        <T w="500">{label}</T>
+        <T size={13} color={colors.muted}>{help}</T>
+      </View>
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.violet }} />
+    </Row>
+  );
+}
+
 function confirm(title: string, message: string, action: () => void) {
   Alert.alert(title, message, [
     { text: 'Cancelar', style: 'cancel' },
@@ -87,6 +107,20 @@ function NewProfile({ onCreate }: { onCreate: (name: string) => void }) {
     <>
       <Field label="Nombre del perfil" placeholder="Negocio" value={name} onChangeText={setName} autoFocus />
       <Button label="Crear perfil" variant="violet" disabled={!name.trim()} onPress={() => { onCreate(name.trim()); setName(null); }} />
+    </>
+  );
+}
+
+function ProfileName({ profile, onRename, onDelete }: {
+  profile: Profile; onRename: (name: string) => void; onDelete?: () => void;
+}) {
+  const [name, setName] = useState(profile.name);
+  const changed = name.trim() !== '' && name.trim() !== profile.name;
+  return (
+    <>
+      <Field label="Nombre del perfil en uso" value={name} onChangeText={setName} />
+      {changed ? <Button label="Guardar nombre" variant="violet" onPress={() => onRename(name.trim())} /> : null}
+      {onDelete ? <Button label="Borrar este perfil" variant="danger" onPress={onDelete} /> : null}
     </>
   );
 }

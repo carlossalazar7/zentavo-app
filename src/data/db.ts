@@ -48,6 +48,10 @@ const MIGRATIONS: string[] = [
   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE INDEX expenses_by_profile ON expenses (profile_id, date);
   `,
+  `
+  ALTER TABLE expenses ADD COLUMN end_month TEXT;
+  ALTER TABLE debts ADD COLUMN paid_cents INTEGER;
+  `,
 ];
 
 export function migrate(db: SqlDb): void {

@@ -6,7 +6,9 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { StoreProvider } from '../state/store';
+import { syncReminders } from '../services/reminders';
+import { StoreProvider, useStore } from '../state/store';
+import { LockGate } from '../ui/LockGate';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -23,11 +25,23 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StoreProvider>
         <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="anotar" options={{ presentation: 'modal' }} />
-        </Stack>
+        <ReminderSync />
+        <LockGate>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="anotar" options={{ presentation: 'modal' }} />
+          </Stack>
+        </LockGate>
       </StoreProvider>
     </SafeAreaProvider>
   );
+}
+
+// Al abrir la app y después de cada cambio, los avisos de pago se vuelven a programar.
+function ReminderSync() {
+  const store = useStore();
+  useEffect(() => {
+    void syncReminders(store.repo);
+  }, [store]);
+  return null;
 }

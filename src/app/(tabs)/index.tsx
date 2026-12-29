@@ -1,11 +1,13 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { currentMonth, MONTHS } from '../../domain/dates';
-import { debtMetrics, monthSummary, openDebts } from '../../domain/finance';
+import { currentMonth, MONTHS, todayLocal } from '../../domain/dates';
+import { debtMetrics, debtsOfMonth, monthSummary } from '../../domain/finance';
 import { formatMoney } from '../../domain/money';
+import { addDays, needsBackupReminder } from '../../domain/reminders';
+import { exportBackup } from '../../services/backup';
 import { useStore } from '../../state/store';
 import { AddExpenseButton } from '../../ui/AddButton';
-import { Bar, Button, Empty, Row, Screen, SectionTitle, T } from '../../ui/components';
+import { Bar, Button, Empty, Row, Screen, SectionTitle, styles, T } from '../../ui/components';
 import { colors } from '../../ui/theme';
 
 const MESSAGES = {
@@ -16,11 +18,21 @@ const MESSAGES = {
 };
 
 export default function Home() {
-  const { profile, expenses, debts } = useStore();
+  const { profile, expenses, debts, goals, repo, change } = useStore();
   const s = monthSummary(profile, expenses, debts);
   const money = (cents: number) => formatMoney(cents, profile.currencySymbol);
-  const open = openDebts(debts);
   const month = currentMonth();
+  const open = debtsOfMonth(debts, month);
+
+  const empty = !profile.salaryCents && expenses.length === 0 && debts.length === 0;
+  if (empty && repo.setting('onboarded') !== 'yes') return <Redirect href="/bienvenida" />;
+
+  const remindBackup = needsBackupReminder({
+    today: todayLocal(),
+    lastBackup: repo.setting('last_backup'),
+    snoozedUntil: repo.setting('backup_snooze'),
+    records: expenses.length + debts.length + goals.length,
+  });
 
   return (
     <Screen
@@ -65,6 +77,17 @@ export default function Home() {
       >
         <T w="600" size={16}>{MESSAGES[s.status]}</T>
       </Pressable>
+
+      {remindBackup ? (
+        <View style={styles.card}>
+          <T w="600" size={16}>Guarda una copia de tus datos</T>
+          <T size={14} color={colors.muted}>Solo están en este teléfono. Si lo pierdes, se pierden con él.</T>
+          <Row>
+            <Button label="Guardar copia" variant="violet" size={14} style={{ flex: 1 }} onPress={() => exportBackup(repo, change)} />
+            <Button label="Ahora no" variant="outline" size={14} style={{ flex: 1 }} onPress={() => change((r) => r.setSetting('backup_snooze', addDays(todayLocal(), 7)))} />
+          </Row>
+        </View>
+      ) : null}
 
       <SectionTitle title="Deudas" right={<T color={colors.muted}>{money(debtMetrics(debts, s.income).balance)} en total</T>} />
       {open.length === 0 ? <Empty text="No tienes deudas anotadas." /> : null}

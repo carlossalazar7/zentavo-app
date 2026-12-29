@@ -36,6 +36,8 @@ export default function DebtForm() {
         balanceCents, monthlyPaymentCents: paymentCents,
         minimumPaymentCents: debt?.minimumPaymentCents ?? 0, annualRate, dueDay,
         category: debt?.category ?? 'Préstamo Personal', paidMonth: debt?.paidMonth ?? null, notes: debt?.notes ?? '',
+        // Si el saldo se corrige a mano, ya no hay nada que devolver al desmarcar.
+        paidCents: balanceCents === debt?.balanceCents ? debt.paidCents ?? 0 : 0,
       }),
     );
     closeForm();

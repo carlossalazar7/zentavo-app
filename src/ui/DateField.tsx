@@ -1,0 +1,84 @@
+import { useState } from 'react';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { longDate, monthGrid, monthName, shiftMonth, todayLocal } from '../domain/dates';
+import { Button, Row, styles, T } from './components';
+import { colors } from './theme';
+
+/** Campo de fecha que abre un calendario. Con `fixedMonth` solo deja elegir días de ese mes. */
+export function DateField({ label, value, onChange, fixedMonth }: {
+  label: string;
+  value: string;
+  onChange: (date: string) => void;
+  fixedMonth?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [month, setMonth] = useState(value.slice(0, 7));
+  const today = todayLocal();
+  const pick = (date: string) => {
+    onChange(date);
+    setOpen(false);
+  };
+
+  return (
+    <View style={{ gap: 6 }}>
+      <T w="500">{label}</T>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${longDate(value)}`}
+        onPress={() => { setMonth(value.slice(0, 7)); setOpen(true); }}
+        style={[styles.input, { justifyContent: 'center' }]}
+      >
+        <T size={16}>{longDate(value)}</T>
+      </Pressable>
+
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View style={local.backdrop}>
+          <View style={local.sheet}>
+            <Row>
+              <Button label="‹" variant="soft" disabled={Boolean(fixedMonth)} onPress={() => setMonth(shiftMonth(month, -1))} />
+              <T w="600" size={18}>{monthName(month)} {month.slice(0, 4)}</T>
+              <Button label="›" variant="soft" disabled={Boolean(fixedMonth)} onPress={() => setMonth(shiftMonth(month, 1))} />
+            </Row>
+            <View style={local.grid}>
+              {['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'].map((day) => (
+                <View key={day} style={local.cell}><T size={13} color={colors.muted}>{day}</T></View>
+              ))}
+              {monthGrid(month).map((day, index) => {
+                if (day === null) return <View key={`hueco-${index}`} style={local.cell} />;
+                const date = `${month}-${String(day).padStart(2, '0')}`;
+                const selected = date === value;
+                return (
+                  <Pressable
+                    key={date}
+                    accessibilityRole="button"
+                    accessibilityLabel={longDate(date)}
+                    accessibilityState={{ selected }}
+                    onPress={() => pick(date)}
+                    style={local.cell}
+                  >
+                    <View style={[local.day, selected && { backgroundColor: colors.violet }, date === today && !selected && local.today]}>
+                      <T w={selected ? '600' : '400'} size={16} color={selected ? colors.white : colors.ink}>{day}</T>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Row>
+              <Button label="Cerrar" variant="link" onPress={() => setOpen(false)} />
+              <Button label="Hoy" variant="soft" disabled={Boolean(fixedMonth) && !today.startsWith(fixedMonth!)} onPress={() => pick(today)} />
+            </Row>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const local = StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: 'rgba(35, 26, 69, 0.55)' },
+  sheet: { backgroundColor: colors.white, borderRadius: 28, padding: 16, gap: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
+  day: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  today: { borderWidth: 2, borderColor: colors.violet },
+});

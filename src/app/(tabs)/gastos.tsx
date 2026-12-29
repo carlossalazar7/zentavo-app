@@ -88,7 +88,7 @@ export default function Expenses() {
       <View>
         {visible.length === 0 ? <Empty text="No hay gastos aquí. Anota el primero con el botón de abajo." /> : null}
         {shown.map((e) => (
-          <Pressable key={e.id} accessibilityRole="button" style={styles.listRow} onPress={() => router.push(`/anotar?id=${e.id}`)}>
+          <Pressable key={e.id} accessibilityRole="button" style={styles.listRow} onPress={() => router.push(`/anotar?id=${e.id}&mes=${month}`)}>
             <View style={{ flex: 1 }}>
               <T w="600">{e.title}</T>
               <T size={13} color={colors.muted}>
