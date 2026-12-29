@@ -23,6 +23,7 @@ export default function Home() {
   const money = (cents: number) => formatMoney(cents, profile.currencySymbol);
   const month = currentMonth();
   const open = debtsOfMonth(debts, month);
+  const period = s.daysLeft === 1 ? 'hoy' : `los ${s.daysLeft} días que quedan`;
 
   const empty = !profile.salaryCents && expenses.length === 0 && debts.length === 0;
   if (empty && repo.setting('onboarded') !== 'yes') return <Redirect href="/bienvenida" />;
@@ -47,7 +48,7 @@ export default function Home() {
           <T w="700" size={88} color={colors.white} numberOfLines={1} adjustsFontSizeToFit>{money(s.perDay)}</T>
           <T size={16} color={colors.white}>
             {s.available >= 0
-              ? `Tienes ${money(s.available)} para ${s.daysLeft === 1 ? 'hoy' : `los ${s.daysLeft} días que quedan`}`
+              ? `Tienes ${money(s.available)} para ${period}`
               : `Te faltan ${money(-s.available)} este mes`}
           </T>
           <View style={{ marginTop: 16, gap: 12 }}>
@@ -93,15 +94,14 @@ export default function Home() {
       {open.length === 0 ? <Empty text="No tienes deudas anotadas." /> : null}
       {open.map((debt) => {
         const paid = debt.paidMonth === month;
+        const due = debt.dueDay ? ` vencen el ${debt.dueDay}` : ' por pagar';
         return (
           <Pressable key={debt.id} onPress={() => router.push('/deudas')}>
             <Row style={{ padding: 14, borderRadius: 20, backgroundColor: paid ? colors.lavender : colors.pinkSoft }}>
               <View style={{ flex: 1 }}>
                 <T w="600">{debt.name}</T>
                 <T size={13}>
-                  {paid
-                    ? `Pagada en ${MONTHS[Number(month.slice(5, 7)) - 1]}`
-                    : `${money(debt.monthlyPaymentCents)}${debt.dueDay ? ` vencen el ${debt.dueDay}` : ' por pagar'}`}
+                  {paid ? `Pagada en ${MONTHS[Number(month.slice(5, 7)) - 1]}` : `${money(debt.monthlyPaymentCents)}${due}`}
                 </T>
               </View>
               <T w="600" size={18}>{money(debt.balanceCents)}</T>

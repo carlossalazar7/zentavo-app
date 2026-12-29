@@ -1,3 +1,4 @@
+import { isValidEntry } from './backupCheck';
 import { DEFAULT_PLAN, matchCategory, PAYMENT_METHODS } from './categories';
 import { isValidDate, todayLocal } from './dates';
 import { toCents } from './money';
@@ -129,8 +130,9 @@ export function parseBackup(json: string, newId: () => string): ProfileData[] {
 
   if (data?.version === '3.0' && list(data.data).length) {
     // Se asignan identificadores nuevos para no pisar datos que ya estén en el teléfono.
-    return list(data.data).map((entry) => {
-      if (!entry.profile?.name) throw new Error('El respaldo está incompleto.');
+    const entries: unknown[] = data.data;
+    if (!entries.every(isValidEntry)) throw new Error('La copia está dañada y no se importó nada.');
+    return list(entries).map((entry) => {
       const profileId = newId();
       const renew = (items: unknown) => list(items).map((item) => ({ ...item, id: newId(), profileId }));
       return {

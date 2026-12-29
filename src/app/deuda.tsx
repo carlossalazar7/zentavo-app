@@ -26,7 +26,7 @@ export default function DebtForm() {
     if (!name.trim() || balanceCents === null || !paymentCents) {
       return Alert.alert('Faltan datos', 'Escribe el nombre, el saldo y la cuota mensual.');
     }
-    if (!(annualRate >= 0)) return Alert.alert('Revisa el interés', 'Escribe el porcentaje anual, por ejemplo 36.');
+    if (Number.isNaN(annualRate) || annualRate < 0) return Alert.alert('Revisa el interés', 'Escribe el porcentaje anual, por ejemplo 36.');
     if (dueDay !== null && !(Number.isInteger(dueDay) && dueDay >= 1 && dueDay <= 31)) {
       return Alert.alert('Revisa el día', 'El día de pago va de 1 a 31.');
     }

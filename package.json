@@ -9,7 +9,8 @@
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "privacy": "tsx tools/privacy-page.ts"
+    "privacy": "tsx tools/privacy-page.ts",
+    "lint": "eslint src tests tools"
   },
   "dependencies": {
     "@expo-google-fonts/fredoka": "^0.2.3",
@@ -24,6 +25,7 @@
     "expo-local-authentication": "~58.0.3",
     "expo-notifications": "~58.1.12",
     "expo-router": "~58.1.2",
+    "expo-screen-capture": "~58.0.6",
     "expo-sharing": "~58.0.25",
     "expo-splash-screen": "~58.0.16",
     "expo-sqlite": "~58.0.20",
@@ -38,7 +40,10 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "~19.3.0",
+    "eslint": "^9.39.0",
+    "eslint-plugin-sonarjs": "^4.0.0",
     "tsx": "^4.23.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.0.0"
   }
 }

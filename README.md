@@ -76,6 +76,10 @@ Google Play pide una dirección pública. La página está en `docs/privacidad.h
 El texto se edita en `src/domain/privacy.ts` (lo usa también la app) y luego `npm run privacy`.
 Antes de activar la IA hay que actualizarlo y volver a publicar.
 
+## Revisión del código
+
+`npm test`, `npm run typecheck` y `npm run lint` (reglas de Sonar) corren en cada push.
+
 ## Falta antes de publicar
 
 - Activar la página de privacidad y llenar los formularios de Google Play.

@@ -37,6 +37,8 @@ export type Table = keyof Entities;
 const toSql = (value: unknown): SqlValue =>
   typeof value === 'boolean' ? Number(value) : ((value ?? null) as SqlValue);
 
+const ORDER: Partial<Record<Table, string>> = { expenses: 'date DESC, updated_at DESC', messages: 'created_at' };
+
 export function createRepository(db: SqlDb, newId: () => string) {
   migrate(db);
   const now = () => new Date().toISOString();
@@ -60,7 +62,7 @@ export function createRepository(db: SqlDb, newId: () => string) {
   }
 
   function list<T extends Table>(table: T, profileId: string): Entities[T][] {
-    const order = table === 'expenses' ? 'date DESC, updated_at DESC' : table === 'messages' ? 'created_at' : 'rowid';
+    const order = ORDER[table] ?? 'rowid';
     const rows = db.getAllSync<Row>(
       `SELECT * FROM ${table} WHERE profile_id = ? AND deleted_at IS NULL ORDER BY ${order}`,
       [profileId],

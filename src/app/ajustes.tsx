@@ -48,7 +48,7 @@ export default function Settings() {
         }}
       />
       <Toggle
-        label="Bloquear la app" help="Pide tu huella o el PIN del teléfono al abrir Zentavo."
+        label="Bloquear la app" help="Pide tu huella o el PIN del teléfono, y oculta la app en las capturas de pantalla y en las apps recientes."
         value={repo.setting('lock') === 'on'}
         onChange={async (on) => {
           if (on && !(await canLock())) {
@@ -79,9 +79,9 @@ export default function Settings() {
   );
 }
 
-function Toggle({ label, help, value, onChange }: {
+function Toggle({ label, help, value, onChange }: Readonly<{
   label: string; help: string; value: boolean; onChange: (value: boolean) => void;
-}) {
+}>) {
   return (
     <Row>
       <View style={{ flex: 1 }}>
@@ -100,7 +100,7 @@ function confirm(title: string, message: string, action: () => void) {
   ]);
 }
 
-function NewProfile({ onCreate }: { onCreate: (name: string) => void }) {
+function NewProfile({ onCreate }: Readonly<{ onCreate: (name: string) => void }>) {
   const [name, setName] = useState<string | null>(null);
   if (name === null) return <Button label="+ Nuevo perfil" variant="outline" onPress={() => setName('')} />;
   return (
@@ -111,9 +111,9 @@ function NewProfile({ onCreate }: { onCreate: (name: string) => void }) {
   );
 }
 
-function ProfileName({ profile, onRename, onDelete }: {
+function ProfileName({ profile, onRename, onDelete }: Readonly<{
   profile: Profile; onRename: (name: string) => void; onDelete?: () => void;
-}) {
+}>) {
   const [name, setName] = useState(profile.name);
   const changed = name.trim() !== '' && name.trim() !== profile.name;
   return (
@@ -125,7 +125,7 @@ function ProfileName({ profile, onRename, onDelete }: {
   );
 }
 
-function Income({ profile, onSave }: { profile: Profile; onSave: (profile: Profile) => void }) {
+function Income({ profile, onSave }: Readonly<{ profile: Profile; onSave: (profile: Profile) => void }>) {
   const [salary, setSalary] = useState(profile.salaryCents ? String(profile.salaryCents / 100) : '');
   const [extra, setExtra] = useState(profile.extraIncomeCents ? String(profile.extraIncomeCents / 100) : '');
   const [frequency, setFrequency] = useState<PayFrequency>(profile.payFrequency);

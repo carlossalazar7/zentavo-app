@@ -4,6 +4,7 @@ import { expensesForMonth, isValidDate, monthGrid, occurrence, retireOlder, shif
 import { needsBackupReminder, paymentReminders } from '../src/domain/reminders';
 import { debtMetrics, monthSummary, simulateStrategy, orderDebts, amortizationSchedule, upcomingPayments, planAllocation, togglePaid } from '../src/domain/finance';
 import { formatMoney, parseMoney } from '../src/domain/money';
+import { changesForDelete, changesForSave } from '../src/domain/series';
 import { expensesToCsv } from '../src/domain/csv';
 import { DEFAULT_PLAN } from '../src/domain/categories';
 import type { Debt, Expense, Profile } from '../src/domain/types';
@@ -83,6 +84,8 @@ test('montos: lo que se escribe y lo que se muestra', () => {
   assert.equal(parseMoney('1,234'), 123400);
   assert.equal(parseMoney('abc'), null);
   assert.equal(formatMoney(180000), '$1,800');
+  assert.equal(formatMoney(99900), '$999');
+  assert.equal(formatMoney(123456789012), '$1,234,567,890.12');
   assert.equal(formatMoney(-675), '-$6.75');
 });
 
@@ -157,4 +160,13 @@ test('calendario y avisos', () => {
   assert.deepEqual(at, ['2026-12-31', '2027-01-31', '2027-02-28']);
   const paid = paymentReminders([debt({ dueDay: 30, paidMonth: '2026-12' })], new Date(2026, 11, 28, 12));
   assert.equal(todayLocal(paid[0]!.at), '2027-01-29');
+});
+
+test('guardar y borrar desde un mes posterior cierra la serie sin tocar lo anterior', () => {
+  const rent = expense({ id: 'renta', title: 'Renta', date: '2026-10-05', isRecurring: true });
+  const next = expense({ id: 'nuevo', title: 'Renta', amountCents: 2000, date: '2026-12-05', isRecurring: true });
+  assert.deepEqual(changesForSave([rent], rent, '2026-12', next), [{ ...rent, endMonth: '2026-12' }, next]);
+  assert.deepEqual(changesForDelete([rent], rent, '2026-12'), { save: [{ ...rent, endMonth: '2026-12' }], removeId: null });
+  assert.deepEqual(changesForSave([rent], undefined, '2026-12', next), [next]);
+  assert.deepEqual(changesForDelete([rent], rent, '2026-10'), { save: [], removeId: 'renta' });
 });

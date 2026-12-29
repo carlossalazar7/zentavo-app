@@ -1,139 +1,107 @@
-import { launchCameraAsync, requestCameraPermissionsAsync } from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Switch, View } from 'react-native';
-import { CATEGORIES, matchCategory, PAYMENT_METHODS } from '../domain/categories';
-import {
-  currentMonth, isFromEarlierMonth, isValidDate, monthName, occurrence, repeats, retireOlder, seriesKey, todayLocal,
-} from '../domain/dates';
-import { formatMoney, parseMoney, toCents } from '../domain/money';
+import { Alert, Switch, View } from 'react-native';
+import { CATEGORIES, PAYMENT_METHODS } from '../domain/categories';
+import { currentMonth, monthName, occurrence, repeats, todayLocal } from '../domain/dates';
+import { parseMoney } from '../domain/money';
+import { changesForDelete, changesForSave, startedEarlier } from '../domain/series';
 import type { Expense, ExpenseType, PaymentMethod } from '../domain/types';
-import { aiEnabled, askAi } from '../services/api';
+import { aiEnabled } from '../services/api';
+import type { Repository } from '../data/repository';
 import { useStore } from '../state/store';
+import { AiEntry, type Draft } from '../ui/AiEntry';
 import { Button, Chip, Field, HeaderTitle, Row, Screen, Segmented, T } from '../ui/components';
 import { DateField } from '../ui/DateField';
 import { colors } from '../ui/theme';
 
 type Mode = 'mano' | 'ia' | 'ticket';
-interface ParsedExpense {
-  title?: string; merchant?: string; amount?: number; totalAmount?: number; category?: string;
-  type?: string; paymentMethod?: string; date?: string; notes?: string;
+
+/** Con qué empieza el formulario: el gasto que se edita o uno en blanco. */
+function initialValues(editing: Expense | undefined) {
+  if (!editing) {
+    return {
+      amount: '', title: '', category: CATEGORIES[0]!.name, type: CATEGORIES[0]!.type, date: todayLocal(),
+      method: 'Efectivo' as PaymentMethod, recurring: false, installments: '', inParts: false, notes: '',
+    };
+  }
+  return {
+    amount: String(editing.amountCents / 100), title: editing.title, category: editing.category, type: editing.type,
+    date: editing.date, method: editing.paymentMethod, recurring: editing.isRecurring,
+    installments: editing.totalInstallments ? String(editing.totalInstallments) : '',
+    inParts: Boolean(editing.totalInstallments), notes: editing.notes,
+  };
 }
 
-const methodOf = (value?: string): PaymentMethod =>
-  PAYMENT_METHODS.find((m) => m === value) ?? 'Efectivo';
-const typeOf = (value: string | undefined, fallback: ExpenseType): ExpenseType =>
-  value === 'Necesidad' || value === 'Deseo' || value === 'Deuda' ? value : fallback;
+function applyChanges(repo: Repository, { save, removeId }: { save: Expense[]; removeId: string | null }) {
+  save.forEach((expense) => repo.save('expenses', expense));
+  if (removeId) repo.remove('expenses', removeId);
+}
+
+/** Lo que falta para poder guardar. `total` es null cuando no es una compra en cuotas. */
+function formProblem(cents: number | null, total: number | null): [string, string] | null {
+  if (!cents) return ['Falta el monto', 'Escribe cuánto gastaste.'];
+  if (total !== null && !(Number.isFinite(total) && total >= 2)) {
+    return ['Revisa las cuotas', 'Escribe en cuántas cuotas es (2 o más).'];
+  }
+  return null;
+}
+
+const close = () => (router.canGoBack() ? router.back() : router.replace('/gastos'));
 
 export default function AddExpense() {
   const params = useLocalSearchParams<{ id?: string; mes?: string; modo?: Mode }>();
-  const { profile, expenses, repo, change } = useStore();
+  const { profile, expenses, change } = useStore();
   const source = expenses.find((e) => e.id === params.id);
   const viewMonth = params.mes ?? currentMonth();
   // Un pago que viene de un mes anterior: los cambios valen desde el mes que se está viendo.
-  const fromEarlier = source && repeats(source) && isFromEarlierMonth(source, viewMonth) ? source : null;
+  const fromEarlier = source && startedEarlier(source, viewMonth) ? source : null;
   const editing = fromEarlier ? occurrence(fromEarlier, viewMonth) : source;
 
+  const [initial] = useState(() => initialValues(editing));
   const [mode, setMode] = useState<Mode>(aiEnabled ? params.modo ?? 'mano' : 'mano');
-  const [amount, setAmount] = useState(editing ? String(editing.amountCents / 100) : '');
-  const [title, setTitle] = useState(editing?.title ?? '');
-  const [category, setCategory] = useState(editing?.category ?? CATEGORIES[0]!.name);
-  const [type, setType] = useState<ExpenseType>(editing?.type ?? CATEGORIES[0]!.type);
-  const [date, setDate] = useState(editing?.date ?? todayLocal());
-  const [method, setMethod] = useState<PaymentMethod>(editing?.paymentMethod ?? 'Efectivo');
-  const [recurring, setRecurring] = useState(editing?.isRecurring ?? false);
-  const [installments, setInstallments] = useState(editing?.totalInstallments ? String(editing.totalInstallments) : '');
-  const [inParts, setInParts] = useState(Boolean(editing?.totalInstallments));
-  const [notes, setNotes] = useState(editing?.notes ?? '');
-  const [allCategories, setAllCategories] = useState(false);
-  const [sentence, setSentence] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [amount, setAmount] = useState(initial.amount);
+  const [title, setTitle] = useState(initial.title);
+  const [category, setCategory] = useState(initial.category);
+  const [type, setType] = useState<ExpenseType>(initial.type);
+  const [date, setDate] = useState(initial.date);
+  const [method, setMethod] = useState<PaymentMethod>(initial.method);
+  const [recurring, setRecurring] = useState(initial.recurring);
+  const [installments, setInstallments] = useState(initial.installments);
+  const [inParts, setInParts] = useState(initial.inParts);
+  const [notes, setNotes] = useState(initial.notes);
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/gastos'));
-
-  function fill(parsed: ParsedExpense) {
-    const found = matchCategory(parsed.category);
-    setAmount(String(parsed.amount ?? parsed.totalAmount ?? ''));
-    setTitle(parsed.title ?? parsed.merchant ?? '');
-    setCategory(found.name);
-    setType(typeOf(parsed.type, found.type));
-    setMethod(methodOf(parsed.paymentMethod));
-    if (parsed.date && isValidDate(parsed.date)) setDate(parsed.date);
-    setNotes(parsed.notes ?? '');
+  function fill(draft: Draft) {
+    setAmount(draft.amount);
+    setTitle(draft.title);
+    setCategory(draft.category);
+    setType(draft.type);
+    setMethod(draft.method);
+    if (draft.date) setDate(draft.date);
+    setNotes(draft.notes);
     setMode('mano'); // la persona revisa antes de guardar
   }
-
-  async function withAi(task: () => Promise<void>) {
-    setBusy(true);
-    try {
-      await task();
-    } catch (error) {
-      Alert.alert('No se pudo usar la IA', error instanceof Error ? error.message : 'Intenta de nuevo.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const readSentence = () =>
-    withAi(async () => {
-      const data = await askAi<{ expenses: ParsedExpense[] }>(repo, 'parse-expense', {
-        text: sentence, currency: profile.currency, today: todayLocal(),
-      });
-      const items = data.expenses?.filter((e) => toCents(e.amount) > 0) ?? [];
-      if (items.length === 0) throw new Error('No encontré un gasto en la frase. Incluye el monto.');
-      if (items.length === 1) return fill(items[0]!);
-      const rows: Expense[] = items.map((item) => {
-        const found = matchCategory(item.category);
-        return {
-          id: repo.newId(), profileId: profile.id, title: item.title || 'Gasto', amountCents: toCents(item.amount),
-          category: found.name, type: typeOf(item.type, found.type),
-          date: item.date && isValidDate(item.date) ? item.date : todayLocal(),
-          paymentMethod: methodOf(item.paymentMethod), isRecurring: false, isLeak: false,
-          installmentNumber: null, totalInstallments: null, notes: item.notes ?? '',
-        };
-      });
-      const detail = rows.map((r) => `${r.title}: ${formatMoney(r.amountCents, profile.currencySymbol)}`).join('\n');
-      Alert.alert(`¿Guardar ${rows.length} gastos?`, detail, [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Guardar', onPress: () => { change((r) => rows.forEach((row) => r.save('expenses', row))); close(); } },
-      ]);
-    });
-
-  const scan = () =>
-    withAi(async () => {
-      const permission = await requestCameraPermissionsAsync();
-      if (!permission.granted) throw new Error('Permite el uso de la cámara en los ajustes del teléfono.');
-      const result = await launchCameraAsync({ base64: true, quality: 0.5 });
-      const photo = result.canceled ? null : result.assets[0];
-      if (!photo?.base64) return;
-      const data = await askAi<{ result: ParsedExpense }>(repo, 'scan-receipt', {
-        imageBase64: photo.base64, mimeType: photo.mimeType ?? 'image/jpeg',
-        currency: profile.currency, profileType: profile.kind,
-      });
-      fill(data.result);
-    });
 
   function save() {
     const cents = parseMoney(amount);
     const total = inParts ? Math.floor(Number(installments)) : null;
-    if (!cents) return Alert.alert('Falta el monto', 'Escribe cuánto gastaste.');
-    if (inParts && !(total! >= 2)) return Alert.alert('Revisa las cuotas', 'Escribe en cuántas cuotas es (2 o más).');
+    const problem = formProblem(cents, total);
+    if (problem) return Alert.alert(...problem);
     change((r) => {
       const next: Expense = {
         id: fromEarlier || !source ? r.newId() : source.id, profileId: profile.id,
         title: title.trim() || CATEGORIES.find((c) => c.name === category)!.short,
-        amountCents: cents, category, type, date, paymentMethod: method,
+        amountCents: cents!, category, type, date, paymentMethod: method,
         isRecurring: !inParts && recurring, isLeak: editing?.isLeak ?? false,
         installmentNumber: inParts ? editing?.installmentNumber ?? 1 : null,
         totalInstallments: total, notes: notes.trim(), endMonth: source?.endMonth ?? null,
       };
-      if (fromEarlier) {
-        r.save('expenses', { ...fromEarlier, endMonth: viewMonth });
-      } else if (source && seriesKey(source) !== seriesKey(next)) {
-        retireOlder(expenses, source, source.date.slice(0, 7)).forEach((e) => r.save('expenses', e));
-      }
-      r.save('expenses', next);
+      applyChanges(r, { save: changesForSave(expenses, source, viewMonth, next), removeId: null });
     });
+    close();
+  }
+
+  function deleteExpense(expense: Expense) {
+    change((r) => applyChanges(r, changesForDelete(expenses, expense, viewMonth)));
     close();
   }
 
@@ -143,19 +111,7 @@ export default function AddExpense() {
       : editing!.title;
     Alert.alert('¿Borrar este gasto?', message, [
       { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Borrar', style: 'destructive',
-        onPress: () => {
-          change((r) => {
-            if (fromEarlier) return r.save('expenses', { ...fromEarlier, endMonth: viewMonth });
-            if (repeats(source!)) {
-              retireOlder(expenses, source!, source!.date.slice(0, 7)).forEach((e) => r.save('expenses', e));
-            }
-            r.remove('expenses', source!.id);
-          });
-          close();
-        },
-      },
+      { text: 'Borrar', style: 'destructive', onPress: () => deleteExpense(source!) },
     ]);
   }
 
@@ -170,21 +126,7 @@ export default function AddExpense() {
           options={[{ value: 'mano', label: 'A mano' }, { value: 'ia', label: 'Con IA' }, { value: 'ticket', label: 'Ticket' }]}
         />
       ) : null}
-      {busy ? <ActivityIndicator size="large" color={colors.violet} /> : null}
-
-      {mode === 'ia' ? (
-        <>
-          <Field label="Cuéntalo como hablas" placeholder="Ayer gasté 12 en el almuerzo" value={sentence} onChangeText={setSentence} multiline />
-          <Button label="Anotar con IA" variant="violet" disabled={busy || !sentence.trim()} onPress={readSentence} />
-        </>
-      ) : null}
-
-      {mode === 'ticket' ? (
-        <>
-          <T color={colors.muted}>Toma una foto del ticket completo, con buena luz. Podrás revisar los datos antes de guardar.</T>
-          <Button label="Abrir cámara" variant="violet" disabled={busy} onPress={scan} />
-        </>
-      ) : null}
+      {mode !== 'mano' ? <AiEntry mode={mode} onDraft={fill} onSaved={close} /> : null}
 
       {mode === 'mano' ? (
         <>
@@ -194,15 +136,7 @@ export default function AddExpense() {
           />
           <Field label="¿En qué gastaste?" value={title} onChangeText={setTitle} />
 
-          <View style={{ gap: 6 }}>
-            <T w="500">Categoría</T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {CATEGORIES.filter((c, i) => allCategories || i < 4 || c.name === category).map((c) => (
-                <Chip key={c.name} label={c.short} active={c.name === category} onPress={() => { setCategory(c.name); setType(c.type); }} />
-              ))}
-              <Chip label={allCategories ? 'Menos' : 'Más'} active={false} onPress={() => setAllCategories(!allCategories)} />
-            </View>
-          </View>
+          <CategoryPicker value={category} onChange={(c) => { setCategory(c.name); setType(c.type); }} />
 
           <View style={{ gap: 6 }}>
             <T w="500">Tipo</T>
@@ -217,27 +151,12 @@ export default function AddExpense() {
           ) : null}
           <DateField label="Fecha" value={date} onChange={setDate} fixedMonth={fromEarlier ? viewMonth : undefined} />
 
-          <View style={{ gap: 6 }}>
-            <T w="500">Pagaste con</T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {PAYMENT_METHODS.map((m) => (
-                <Chip key={m} label={m.replace('Tarjeta de ', '').replace('Mercado Pago / ', '')} active={m === method} onPress={() => setMethod(m)} />
-              ))}
-            </View>
-          </View>
+          <MethodPicker value={method} onChange={setMethod} />
 
-          <Row>
-            <T w="500">Es una compra en cuotas</T>
-            <Switch value={inParts} onValueChange={setInParts} trackColor={{ true: colors.violet }} />
-          </Row>
-          {inParts ? (
-            <Field label="¿En cuántas cuotas? El monto es el de cada una" value={installments} onChangeText={setInstallments} keyboardType="number-pad" />
-          ) : (
-            <Row>
-              <T w="500">Se repite cada mes</T>
-              <Switch value={recurring} onValueChange={setRecurring} trackColor={{ true: colors.violet }} />
-            </Row>
-          )}
+          <RepeatFields
+            inParts={inParts} onInParts={setInParts} installments={installments} onInstallments={setInstallments}
+            recurring={recurring} onRecurring={setRecurring}
+          />
 
           <Field placeholder="Nota (opcional)" value={notes} onChangeText={setNotes} />
           <Button label="Guardar gasto" size={18} style={{ minHeight: 56 }} onPress={save} />
@@ -245,5 +164,56 @@ export default function AddExpense() {
         </>
       ) : null}
     </Screen>
+  );
+}
+
+function CategoryPicker({ value, onChange }: Readonly<{ value: string; onChange: (category: (typeof CATEGORIES)[number]) => void }>) {
+  const [all, setAll] = useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      <T w="500">Categoría</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {CATEGORIES.filter((c, i) => all || i < 4 || c.name === value).map((c) => (
+          <Chip key={c.name} label={c.short} active={c.name === value} onPress={() => onChange(c)} />
+        ))}
+        <Chip label={all ? 'Menos' : 'Más'} active={false} onPress={() => setAll(!all)} />
+      </View>
+    </View>
+  );
+}
+
+function MethodPicker({ value, onChange }: Readonly<{ value: PaymentMethod; onChange: (method: PaymentMethod) => void }>) {
+  return (
+    <View style={{ gap: 6 }}>
+      <T w="500">Pagaste con</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {PAYMENT_METHODS.map((m) => (
+          <Chip key={m} label={m.replace('Tarjeta de ', '').replace('Mercado Pago / ', '')} active={m === value} onPress={() => onChange(m)} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function RepeatFields({ inParts, onInParts, installments, onInstallments, recurring, onRecurring }: Readonly<{
+  inParts: boolean; onInParts: (value: boolean) => void;
+  installments: string; onInstallments: (value: string) => void;
+  recurring: boolean; onRecurring: (value: boolean) => void;
+}>) {
+  return (
+    <>
+      <Row>
+        <T w="500">Es una compra en cuotas</T>
+        <Switch value={inParts} onValueChange={onInParts} trackColor={{ true: colors.violet }} />
+      </Row>
+      {inParts ? (
+        <Field label="¿En cuántas cuotas? El monto es el de cada una" value={installments} onChangeText={onInstallments} keyboardType="number-pad" />
+      ) : (
+        <Row>
+          <T w="500">Se repite cada mes</T>
+          <Switch value={recurring} onValueChange={onRecurring} trackColor={{ true: colors.violet }} />
+        </Row>
+      )}
+    </>
   );
 }

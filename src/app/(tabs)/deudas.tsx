@@ -12,6 +12,12 @@ import { colors } from '../../ui/theme';
 
 const EXTRA_STEP = 500; // centavos
 
+function dueLabel(days: number, overdue: boolean) {
+  if (overdue) return 'atrasado';
+  if (days === 0) return 'vence hoy';
+  return days === 1 ? 'mañana' : `en ${days} días`;
+}
+
 export default function Debts() {
   const { profile, debts, change } = useStore();
   const [strategy, setStrategy] = useState<Strategy>('avalancha');
@@ -103,7 +109,7 @@ export default function Debts() {
               <View style={{ flex: 1 }}>
                 <T w="600">{Number(date.slice(8))} de {MONTHS[Number(date.slice(5, 7)) - 1]}</T>
                 <T size={13}>
-                  {debt.name}{overdue ? ', atrasado' : days === 0 ? ', vence hoy' : days === 1 ? ', mañana' : `, en ${days} días`}
+                  {debt.name}, {dueLabel(days, overdue)}
                 </T>
               </View>
               <T w="600" size={18}>{money(debt.monthlyPaymentCents)}</T>

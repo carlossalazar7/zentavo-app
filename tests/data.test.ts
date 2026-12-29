@@ -81,6 +81,23 @@ test('rechaza archivos que no son respaldos', () => {
   assert.throws(() => parseBackup('{"a":1}', newId), /no tiene perfiles/);
 });
 
+test('rechaza una copia dañada sin importar nada', () => {
+  const [good] = parseBackup(webBackup, newId);
+  const file = (entry: object) => JSON.stringify({ app: 'Zentavo', version: '3.0', data: [entry] });
+  const expense = good!.expenses[0]!;
+  const damaged = [
+    { ...good!, expenses: [{ ...expense, amountCents: 'mil' }] },
+    { ...good!, expenses: [{ ...expense, date: 'ayer' }] },
+    { ...good!, expenses: 'ninguno' },
+    { ...good!, debts: [null] },
+    { ...good!, profile: { ...good!.profile, plan: undefined } },
+  ];
+  for (const entry of damaged) assert.throws(() => parseBackup(file(entry), newId), /dañada/);
+  // Una copia de una versión anterior no trae los campos nuevos, y sigue siendo válida.
+  const { endMonth, ...old } = expense;
+  assert.equal(parseBackup(file({ ...good!, expenses: [old] }), newId).length, 1);
+});
+
 test('actualiza una base anterior, guarda los campos nuevos y borra un perfil', () => {
   const db = memoryDb();
   const repo = createRepository(db, newId);
