@@ -22,6 +22,12 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install --no-audit --no-fund
+      - name: Generar las imágenes de la marca
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 tools/brand.py
+          mkdir -p out
+          cp store/grafico-1024x500.png out/
       - run: npx expo prebuild --platform android --no-install
       - name: Compilar APK
         working-directory: android

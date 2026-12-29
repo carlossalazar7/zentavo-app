@@ -91,6 +91,20 @@ time.sleep(60)
 shell('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS')
 adb('logcat', '-c')
 
+# El icono en el cajón de aplicaciones y la pantalla de arranque.
+shell('input keyevent 3')
+time.sleep(2)
+shell('input swipe 540 2000 540 500 300')
+time.sleep(3)
+shot('20-icono')
+record('icono-en-el-cajon', find('Zentavo') is not None)
+shell('input keyevent 3')
+time.sleep(2)
+shell(f'am force-stop {APP}')
+shell(f'am start -n {APP}/.MainActivity')
+for step in range(1, 6):
+    shot(f'21-arranque-{step}')
+
 SCREENS = [
     ('01-inicio', '', 'Puedes gastar', False),
     ('02-gastos', 'gastos', 'Presupuestos', True),
