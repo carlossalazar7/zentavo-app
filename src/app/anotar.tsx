@@ -204,14 +204,14 @@ function RepeatFields({ inParts, onInParts, installments, onInstallments, recurr
     <>
       <Row>
         <T w="500">Es una compra en cuotas</T>
-        <Switch value={inParts} onValueChange={onInParts} trackColor={{ true: colors.violet }} />
+        <Switch value={inParts} onValueChange={onInParts} trackColor={{ true: colors.violet }} thumbColor={colors.white} />
       </Row>
       {inParts ? (
         <Field label="¿En cuántas cuotas? El monto es el de cada una" value={installments} onChangeText={onInstallments} keyboardType="number-pad" />
       ) : (
         <Row>
           <T w="500">Se repite cada mes</T>
-          <Switch value={recurring} onValueChange={onRecurring} trackColor={{ true: colors.violet }} />
+          <Switch value={recurring} onValueChange={onRecurring} trackColor={{ true: colors.violet }} thumbColor={colors.white} />
         </Row>
       )}
     </>

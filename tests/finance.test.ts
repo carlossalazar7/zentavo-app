@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { expensesForMonth, isValidDate, monthGrid, occurrence, retireOlder, shiftMonth, todayLocal } from '../src/domain/dates';
+import { expensesForMonth, isValidDate, monthGrid, monthWeeks, occurrence, retireOlder, shiftMonth, todayLocal } from '../src/domain/dates';
 import { needsBackupReminder, paymentReminders } from '../src/domain/reminders';
 import { debtMetrics, monthSummary, simulateStrategy, orderDebts, amortizationSchedule, upcomingPayments, planAllocation, togglePaid } from '../src/domain/finance';
 import { formatMoney, parseMoney } from '../src/domain/money';
@@ -169,4 +169,12 @@ test('guardar y borrar desde un mes posterior cierra la serie sin tocar lo anter
   assert.deepEqual(changesForDelete([rent], rent, '2026-12'), { save: [{ ...rent, endMonth: '2026-12' }], removeId: null });
   assert.deepEqual(changesForSave([rent], undefined, '2026-12', next), [next]);
   assert.deepEqual(changesForDelete([rent], rent, '2026-10'), { save: [], removeId: 'renta' });
+});
+
+test('el calendario tiene semanas de 7 días con cada fecha en su día', () => {
+  const weeks = monthWeeks('2026-12');
+  assert.ok(weeks.every((week) => week.length === 7));
+  assert.equal(weeks[0]!.indexOf(1), 1); // 1 de diciembre de 2026: martes
+  assert.equal(weeks[4]!.indexOf(29), 1); // 29: martes
+  assert.equal(weeks.flat().filter(Boolean).length, 31);
 });

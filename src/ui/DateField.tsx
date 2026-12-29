@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import { longDate, monthGrid, monthName, shiftMonth, todayLocal } from '../domain/dates';
+import { longDate, monthName, monthWeeks, shiftMonth, todayLocal } from '../domain/dates';
 import { Button, Row, styles, T } from './components';
 import { colors } from './theme';
 
@@ -39,29 +39,36 @@ export function DateField({ label, value, onChange, fixedMonth }: Readonly<{
               <T w="600" size={18}>{monthName(month)} {month.slice(0, 4)}</T>
               <Button label="›" variant="soft" disabled={Boolean(fixedMonth)} onPress={() => setMonth(shiftMonth(month, 1))} />
             </Row>
-            <View style={local.grid}>
-              {['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'].map((day) => (
-                <View key={day} style={local.cell}><T size={13} color={colors.muted}>{day}</T></View>
+            <View>
+              {/* Una fila por semana: con anchos en porcentaje, el redondeo dejaba caber solo 6 días. */}
+              <View style={local.week}>
+                {['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'].map((day) => (
+                  <View key={day} style={local.cell}><T size={13} color={colors.muted}>{day}</T></View>
+                ))}
+              </View>
+              {monthWeeks(month).map((week, row) => (
+                <View key={`semana-${month}-${row}`} style={local.week}>
+                  {week.map((day, column) => {
+                    if (day === null) return <View key={`hueco-${column}`} style={local.cell} />;
+                    const date = `${month}-${String(day).padStart(2, '0')}`;
+                    const selected = date === value;
+                    return (
+                      <Pressable
+                        key={date}
+                        accessibilityRole="button"
+                        accessibilityLabel={longDate(date)}
+                        accessibilityState={{ selected }}
+                        onPress={() => pick(date)}
+                        style={local.cell}
+                      >
+                        <View style={[local.day, selected && { backgroundColor: colors.violet }, date === today && !selected && local.today]}>
+                          <T w={selected ? '600' : '400'} size={16} color={selected ? colors.white : colors.ink}>{day}</T>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               ))}
-              {monthGrid(month).map((day, index) => {
-                if (day === null) return <View key={`hueco-${index}`} style={local.cell} />;
-                const date = `${month}-${String(day).padStart(2, '0')}`;
-                const selected = date === value;
-                return (
-                  <Pressable
-                    key={date}
-                    accessibilityRole="button"
-                    accessibilityLabel={longDate(date)}
-                    accessibilityState={{ selected }}
-                    onPress={() => pick(date)}
-                    style={local.cell}
-                  >
-                    <View style={[local.day, selected && { backgroundColor: colors.violet }, date === today && !selected && local.today]}>
-                      <T w={selected ? '600' : '400'} size={16} color={selected ? colors.white : colors.ink}>{day}</T>
-                    </View>
-                  </Pressable>
-                );
-              })}
             </View>
             <Row>
               <Button label="Cerrar" variant="link" onPress={() => setOpen(false)} />
@@ -77,8 +84,8 @@ export function DateField({ label, value, onChange, fixedMonth }: Readonly<{
 const local = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: 'rgba(35, 26, 69, 0.55)' },
   sheet: { backgroundColor: colors.white, borderRadius: 28, padding: 16, gap: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
+  week: { flexDirection: 'row' },
+  cell: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
   day: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   today: { borderWidth: 2, borderColor: colors.violet },
 });

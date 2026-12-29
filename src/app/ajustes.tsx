@@ -88,7 +88,7 @@ function Toggle({ label, help, value, onChange }: Readonly<{
         <T w="500">{label}</T>
         <T size={13} color={colors.muted}>{help}</T>
       </View>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.violet }} />
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.violet }} thumbColor={colors.white} />
     </Row>
   );
 }
