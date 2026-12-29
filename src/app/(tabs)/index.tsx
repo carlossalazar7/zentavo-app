@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { currentMonth, MONTHS } from '../../domain/dates';
-import { debtMetrics, monthSummary, openDebts } from '../../domain/finance';
+import { debtMetrics, debtsOfMonth, monthSummary } from '../../domain/finance';
 import { formatMoney } from '../../domain/money';
 import { useStore } from '../../state/store';
 import { AddExpenseButton } from '../../ui/AddButton';
@@ -19,8 +19,8 @@ export default function Home() {
   const { profile, expenses, debts } = useStore();
   const s = monthSummary(profile, expenses, debts);
   const money = (cents: number) => formatMoney(cents, profile.currencySymbol);
-  const open = openDebts(debts);
   const month = currentMonth();
+  const open = debtsOfMonth(debts, month);
 
   return (
     <Screen

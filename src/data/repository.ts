@@ -12,12 +12,13 @@ const TABLES = {
     id: 'id', profile_id: 'profileId', title: 'title', amount_cents: 'amountCents', category: 'category',
     type: 'type', date: 'date', payment_method: 'paymentMethod', is_recurring: 'isRecurring',
     is_leak: 'isLeak', installment_number: 'installmentNumber', total_installments: 'totalInstallments',
-    notes: 'notes',
+    notes: 'notes', end_month: 'endMonth',
   },
   debts: {
     id: 'id', profile_id: 'profileId', name: 'name', creditor: 'creditor', balance_cents: 'balanceCents',
     monthly_payment_cents: 'monthlyPaymentCents', minimum_payment_cents: 'minimumPaymentCents',
     annual_rate: 'annualRate', due_day: 'dueDay', category: 'category', paid_month: 'paidMonth', notes: 'notes',
+    paid_cents: 'paidCents',
   },
   goals: { id: 'id', profile_id: 'profileId', name: 'name', target_cents: 'targetCents', current_cents: 'currentCents' },
   budgets: { id: 'id', profile_id: 'profileId', category: 'category', limit_cents: 'limitCents' },
@@ -154,6 +155,13 @@ export function createRepository(db: SqlDb, newId: () => string) {
     });
   }
 
+  /** Borra un perfil con todo lo suyo. Siempre debe quedar al menos uno. */
+  function deleteProfile(profileId: string) {
+    if (profiles().length < 2) return;
+    clearProfile(profileId);
+    db.runSync('UPDATE profiles SET deleted_at = ?, updated_at = ? WHERE id = ?', [now(), now(), profileId]);
+  }
+
   function wipeAll() {
     db.withTransactionSync(() => {
       for (const table of [...Object.keys(TABLES), 'profiles', 'settings']) db.runSync(`DELETE FROM ${table}`, []);
@@ -162,7 +170,7 @@ export function createRepository(db: SqlDb, newId: () => string) {
 
   return {
     save, list, remove, saveProfile, profiles, createProfile, activeProfile,
-    setting, setSetting, exportProfile, importData, clearProfile, wipeAll, newId,
+    setting, setSetting, exportProfile, importData, clearProfile, deleteProfile, wipeAll, newId,
   };
 }
 

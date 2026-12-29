@@ -50,7 +50,7 @@ test('crea el primer perfil y guarda, lee y borra un gasto', () => {
   };
   repo.save('expenses', expense);
   repo.save('expenses', { ...expense, amountCents: 200 });
-  assert.deepEqual(repo.list('expenses', profile.id), [{ ...expense, amountCents: 200 }]);
+  assert.deepEqual(repo.list('expenses', profile.id), [{ ...expense, amountCents: 200, endMonth: null }]);
   repo.remove('expenses', expense.id);
   assert.equal(repo.list('expenses', profile.id).length, 0);
 });
@@ -79,4 +79,23 @@ test('importa un respaldo de la web y vuelve a exportarlo', () => {
 test('rechaza archivos que no son respaldos', () => {
   assert.throws(() => parseBackup('hola', newId), /no es un respaldo/);
   assert.throws(() => parseBackup('{"a":1}', newId), /no tiene perfiles/);
+});
+
+test('actualiza una base anterior, guarda los campos nuevos y borra un perfil', () => {
+  const db = memoryDb();
+  const repo = createRepository(db, newId);
+  const first = repo.activeProfile();
+  const second = repo.createProfile('Negocio');
+  repo.save('debts', {
+    id: newId(), profileId: second.id, name: 'Préstamo', creditor: '', balanceCents: 1000, monthlyPaymentCents: 100,
+    minimumPaymentCents: 0, annualRate: 0, dueDay: null, category: 'Préstamo Personal', paidMonth: '2026-12', notes: '',
+    paidCents: 100,
+  });
+  assert.equal(repo.list('debts', second.id)[0]!.paidCents, 100);
+  repo.deleteProfile(second.id);
+  assert.deepEqual(repo.profiles().map((p) => p.id), [first.id]);
+  assert.equal(repo.list('debts', second.id).length, 0);
+  repo.deleteProfile(first.id); // el último no se borra
+  assert.equal(repo.profiles().length, 1);
+  createRepository(db, newId); // volver a abrir no repite las migraciones
 });

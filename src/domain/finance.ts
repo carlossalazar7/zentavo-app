@@ -6,6 +6,19 @@ const sum = <T>(items: T[], value: (item: T) => number) => items.reduce((acc, i)
 export const totalIncome = (p: Profile) => p.salaryCents + p.extraIncomeCents;
 export const totalExpenses = (expenses: Expense[]) => sum(expenses, (e) => e.amountCents);
 export const openDebts = (debts: Debt[]) => debts.filter((d) => d.balanceCents > 0);
+/** Deudas que pesan en el mes: las que tienen saldo y las que se terminaron de pagar en él. */
+export const debtsOfMonth = (debts: Debt[], month: string) =>
+  debts.filter((d) => d.balanceCents > 0 || d.paidMonth === month);
+
+/** Marca o desmarca la cuota del mes. Al marcarla, al saldo se le resta la cuota menos el interés. */
+export function togglePaid(debt: Debt, month: string): Debt {
+  if (debt.paidMonth === month) {
+    return { ...debt, paidMonth: null, paidCents: 0, balanceCents: debt.balanceCents + (debt.paidCents ?? 0) };
+  }
+  const interest = Math.round((debt.balanceCents * debt.annualRate) / 1200);
+  const principal = Math.max(0, Math.min(debt.balanceCents, paymentOf(debt) - interest));
+  return { ...debt, paidMonth: month, paidCents: principal, balanceCents: debt.balanceCents - principal };
+}
 
 /** Lo que muestra Inicio: cuánto queda y cuánto se puede gastar al día. */
 export function monthSummary(profile: Profile, expenses: Expense[], debts: Debt[], now: Date = new Date()) {
@@ -16,7 +29,7 @@ export function monthSummary(profile: Profile, expenses: Expense[], debts: Debt[
   const monthExpenses = expensesForMonth(expenses, month);
   // Las cuotas de deuda se toman de la sección Deudas para no contarlas dos veces.
   const spent = totalExpenses(monthExpenses.filter((e) => e.type !== 'Deuda'));
-  const committedDebt = sum(openDebts(debts), (d) => d.monthlyPaymentCents);
+  const committedDebt = sum(debtsOfMonth(debts, month), (d) => d.monthlyPaymentCents);
   const available = income - spent - committedDebt;
   const daysLeft = length - day + 1;
   const usedPct = income > 0 ? Math.round(((spent + committedDebt) / income) * 100) : 0;
@@ -155,7 +168,7 @@ export function planAllocation(profile: Profile, expenses: Expense[], debts: Deb
   const month = expensesForMonth(expenses, currentMonth(now));
   const byType = (type: Expense['type']) => totalExpenses(month.filter((e) => e.type === type));
   const share = (pct: number) => Math.round((income * pct) / 100);
-  const debtPayments = sum(openDebts(debts), (d) => d.monthlyPaymentCents);
+  const debtPayments = sum(debtsOfMonth(debts, currentMonth(now)), (d) => d.monthlyPaymentCents);
   // Los planes sin porcentaje de deudas (como 50/30/20) pagan las cuotas con la parte de ahorro.
   const debtsFromSavings = plan.debts === 0 && debtPayments > 0;
   return {

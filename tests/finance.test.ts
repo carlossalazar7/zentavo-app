@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { expensesForMonth, isValidDate, shiftMonth } from '../src/domain/dates';
-import { debtMetrics, monthSummary, simulateStrategy, orderDebts, amortizationSchedule, upcomingPayments, planAllocation } from '../src/domain/finance';
+import { expensesForMonth, isValidDate, monthGrid, occurrence, retireOlder, shiftMonth, todayLocal } from '../src/domain/dates';
+import { needsBackupReminder, paymentReminders } from '../src/domain/reminders';
+import { debtMetrics, monthSummary, simulateStrategy, orderDebts, amortizationSchedule, upcomingPayments, planAllocation, togglePaid } from '../src/domain/finance';
 import { formatMoney, parseMoney } from '../src/domain/money';
 import { expensesToCsv } from '../src/domain/csv';
 import { DEFAULT_PLAN } from '../src/domain/categories';
@@ -96,4 +97,64 @@ test('plan sin porcentaje de deudas: las cuotas salen del ahorro', () => {
   const b = planAllocation(profile, [], [card, loan], { ...DEFAULT_PLAN, debts: 25, savings: 10 });
   assert.equal(b.debtsFromSavings, false);
   assert.equal(b.savings, 8500);
+});
+
+test('marcar pagada baja el saldo menos el interés y se puede deshacer', () => {
+  const paid = togglePaid(card, '2026-12');
+  assert.equal(paid.balanceCents, 120000 - (9500 - 3600));
+  assert.equal(paid.paidMonth, '2026-12');
+  const undone = togglePaid(paid, '2026-12');
+  assert.equal(undone.balanceCents, 120000);
+  assert.equal(undone.paidMonth, null);
+});
+
+test('la última cuota deja la deuda en cero y sigue contando ese mes', () => {
+  const last = togglePaid(debt({ balanceCents: 5000, annualRate: 0 }), '2026-12');
+  assert.equal(last.balanceCents, 0);
+  assert.equal(monthSummary(profile, [], [last], new Date(2026, 11, 26)).committedDebt, 9500);
+  assert.equal(monthSummary(profile, [], [last], new Date(2027, 0, 5)).committedDebt, 0);
+});
+
+test('editar o borrar un pago repetido no cambia los meses anteriores', () => {
+  const music = expense({ id: 'old', title: 'Música', isRecurring: true, date: '2026-10-18' });
+  const closed = { ...music, endMonth: '2026-12' };
+  const renamed = { ...occurrence(music, '2026-12'), id: 'new', title: 'Música familiar', amountCents: 1500 };
+  const after = [closed, renamed];
+  const titles = (month: string) => expensesForMonth(after, month).map((e) => e.title);
+  assert.deepEqual(titles('2026-10'), ['Música']);
+  assert.deepEqual(titles('2026-11'), ['Música']);
+  assert.deepEqual(titles('2026-12'), ['Música familiar']);
+  assert.deepEqual(titles('2027-02'), ['Música familiar']);
+  assert.deepEqual(expensesForMonth([closed], '2027-02'), []);
+});
+
+test('borrar el último registro de una serie no revive los anteriores', () => {
+  const january = expense({ id: '1', title: 'Internet', isRecurring: true, date: '2026-01-05' });
+  const february = expense({ id: '2', title: 'Internet', isRecurring: true, date: '2026-02-05' });
+  const retired = retireOlder([january, february], february, '2026-02');
+  assert.deepEqual(retired.map((e) => [e.id, e.endMonth]), [['1', '2026-02']]);
+  assert.deepEqual(expensesForMonth(retired, '2026-03'), []);
+  assert.equal(expensesForMonth(retired, '2026-01').length, 1);
+});
+
+test('una cuota que se ve en otro mes lleva su número y su fecha', () => {
+  const item = occurrence(expense({ installmentNumber: 1, totalInstallments: 6, date: '2026-12-31' }), '2027-02');
+  assert.deepEqual([item.installmentNumber, item.date], [3, '2027-02-28']);
+});
+
+test('calendario y avisos', () => {
+  const grid = monthGrid('2026-12'); // el 1 de diciembre de 2026 es martes
+  assert.deepEqual(grid.slice(0, 3), [null, 1, 2]);
+  assert.equal(grid.filter(Boolean).length, 31);
+
+  const base = { today: '2026-12-28', lastBackup: null, snoozedUntil: null, records: 12 };
+  assert.equal(needsBackupReminder(base), true);
+  assert.equal(needsBackupReminder({ ...base, records: 3 }), false);
+  assert.equal(needsBackupReminder({ ...base, lastBackup: '2026-12-10' }), false);
+  assert.equal(needsBackupReminder({ ...base, snoozedUntil: '2027-01-04' }), false);
+
+  const at = paymentReminders([debt({ dueDay: 1 })], new Date(2026, 11, 28, 12)).map((r) => todayLocal(r.at));
+  assert.deepEqual(at, ['2026-12-31', '2027-01-31', '2027-02-28']);
+  const paid = paymentReminders([debt({ dueDay: 30, paidMonth: '2026-12' })], new Date(2026, 11, 28, 12));
+  assert.equal(todayLocal(paid[0]!.at), '2027-01-29');
 });

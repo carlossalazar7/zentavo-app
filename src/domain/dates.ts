@@ -48,6 +48,37 @@ export function isValidDate(value: string): boolean {
   return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(value.slice(0, 7));
 }
 
+/** Los gastos con la misma clave son el mismo pago que se repite. */
+export const seriesKey = (e: Expense) =>
+  [e.title.trim().toLowerCase(), e.category, e.totalInstallments ?? ''].join('|');
+
+export const repeats = (e: Expense) => e.isRecurring || Boolean(e.totalInstallments);
+
+/** true si en `month` el gasto se ve como repetición de un registro de un mes anterior. */
+export const isFromEarlierMonth = (e: Expense, month: string) => monthIndex(month) > monthIndex(e.date.slice(0, 7));
+
+/** Cómo queda en `month` un gasto recurrente o en cuotas registrado antes. */
+export function occurrence(e: Expense, month: string): Expense {
+  const day = Math.min(Number(e.date.slice(8, 10)), daysInMonth(month));
+  const passed = monthIndex(month) - monthIndex(e.date.slice(0, 7));
+  return {
+    ...e,
+    date: `${month}-${pad(day)}`,
+    installmentNumber: e.totalInstallments ? (e.installmentNumber || 1) + passed : e.installmentNumber,
+  };
+}
+
+/**
+ * Registros anteriores de la misma serie que volverían a repetirse si `target`
+ * se borra o cambia de nombre. Se devuelven ya cerrados desde `month`.
+ */
+export function retireOlder(expenses: Expense[], target: Expense, month: string): Expense[] {
+  const key = seriesKey(target);
+  return expenses
+    .filter((e) => e.id !== target.id && !e.endMonth && repeats(e) && seriesKey(e) === key && e.date.slice(0, 7) < month)
+    .map((e) => ({ ...e, endMonth: month }));
+}
+
 /**
  * Gastos que cuentan en un mes: los fechados en ese mes, más los recurrentes
  * y las cuotas pendientes registradas en meses anteriores.
@@ -55,11 +86,8 @@ export function isValidDate(value: string): boolean {
  */
 export function expensesForMonth(expenses: Expense[], month: string = currentMonth()): Expense[] {
   const target = monthIndex(month);
-  const keyOf = (e: Expense) =>
-    [e.title.trim().toLowerCase(), e.category, e.totalInstallments ?? ''].join('|');
-
   const inMonth = expenses.filter((e) => e.date.startsWith(month));
-  const seen = new Set(inMonth.map(keyOf));
+  const seen = new Set(inMonth.map(seriesKey));
 
   const projected: Expense[] = [];
   const previous = expenses
@@ -67,9 +95,10 @@ export function expensesForMonth(expenses: Expense[], month: string = currentMon
     .sort((a, b) => b.date.localeCompare(a.date));
 
   for (const e of previous) {
-    const key = keyOf(e);
+    const key = seriesKey(e);
     if (seen.has(key)) continue;
     seen.add(key); // solo manda el registro más reciente
+    if (e.endMonth && month >= e.endMonth) continue;
 
     if (e.totalInstallments) {
       const number = (e.installmentNumber || 1) + target - monthIndex(e.date.slice(0, 7));
@@ -80,4 +109,15 @@ export function expensesForMonth(expenses: Expense[], month: string = currentMon
   }
 
   return [...inMonth, ...projected];
+}
+
+/** Días del mes en filas de lunes a domingo; null en los huecos del principio. */
+export function monthGrid(yyyyMm: string): (number | null)[] {
+  const [y = 0, m = 1] = yyyyMm.split('-').map(Number);
+  const blanks = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  return [...Array<null>(blanks).fill(null), ...Array.from({ length: daysInMonth(yyyyMm) }, (_, i) => i + 1)];
+}
+
+export function longDate(date: string): string {
+  return `${Number(date.slice(8, 10))} de ${MONTHS[Number(date.slice(5, 7)) - 1]} de ${date.slice(0, 4)}`;
 }

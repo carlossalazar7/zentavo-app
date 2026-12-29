@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { currentMonth, MONTHS } from '../../domain/dates';
-import { debtMetrics, orderDebts, simulateStrategy, totalIncome, upcomingPayments, type Strategy } from '../../domain/finance';
+import {
+  debtMetrics, orderDebts, simulateStrategy, togglePaid, totalIncome, upcomingPayments, type Strategy,
+} from '../../domain/finance';
 import { formatMoney } from '../../domain/money';
 import { useStore } from '../../state/store';
 import { Bar, Button, Empty, HeaderTitle, Row, Screen, SectionTitle, Segmented, styles, T } from '../../ui/components';
@@ -19,10 +21,8 @@ export default function Debts() {
   const metrics = debtMetrics(debts, totalIncome(profile));
   const ordered = orderDebts(debts, strategy);
 
-  const togglePaid = (id: string) => {
-    const debt = debts.find((d) => d.id === id)!;
-    change((r) => r.save('debts', { ...debt, paidMonth: debt.paidMonth === month ? null : month }));
-  };
+  // Las que se terminaron de pagar este mes siguen visibles para poder deshacerlo.
+  const cards = [...ordered, ...debts.filter((d) => d.balanceCents <= 0 && d.paidMonth === month)];
 
   return (
     <Screen
@@ -41,9 +41,9 @@ export default function Debts() {
         </>
       }
     >
-      {ordered.length === 0 ? <Empty text="Agrega tus tarjetas y préstamos para ver cuál pagar primero." /> : null}
+      {cards.length === 0 ? <Empty text="Agrega tus tarjetas y préstamos para ver cuál pagar primero." /> : null}
 
-      {ordered.length > 0 ? (
+      {cards.length > 0 ? (
         <>
           <SectionTitle title="¿Cuál pagar primero?" />
           <Segmented value={strategy} onChange={setStrategy} options={[{ value: 'avalancha', label: 'Avalancha' }, { value: 'nieve', label: 'Bola de nieve' }]} />
@@ -51,7 +51,7 @@ export default function Debts() {
             {strategy === 'avalancha' ? 'Primero la de mayor interés. Es la que más te ahorra.' : 'Primero la de menor saldo. Ves resultados antes.'}
           </T>
 
-          {ordered.map((debt, index) => {
+          {cards.map((debt, index) => {
             const paid = debt.paidMonth === month;
             return (
               <View key={debt.id} style={styles.card}>
@@ -65,31 +65,37 @@ export default function Debts() {
                   </T>
                 </Pressable>
                 <Row>
-                  <Button label={paid ? 'Pagada este mes' : 'Marcar pagada'} variant={paid ? 'lime' : 'dark'} size={14} style={{ flex: 1 }} onPress={() => togglePaid(debt.id)} />
-                  <Button label="Abonar extra" variant="outline" size={14} style={{ flex: 1 }} onPress={() => router.push(`/abono?id=${debt.id}`)} />
+                  <Button label={paid ? 'Pagada este mes' : 'Marcar pagada'} variant={paid ? 'lime' : 'dark'} size={14} style={{ flex: 1 }} onPress={() => change((r) => r.save('debts', togglePaid(debt, month)))} />
+                  {debt.balanceCents > 0 ? (
+                    <Button label="Abonar extra" variant="outline" size={14} style={{ flex: 1 }} onPress={() => router.push(`/abono?id=${debt.id}`)} />
+                  ) : null}
                 </Row>
               </View>
             );
           })}
 
-          <SectionTitle title={`Si pagas ${money(extra)} extra al mes`} />
-          <Row>
-            <Button label={`− ${money(EXTRA_STEP)}`} variant="soft" style={{ flex: 1 }} disabled={extra === 0} onPress={() => setExtra(Math.max(0, extra - EXTRA_STEP))} />
-            <Button label={`+ ${money(EXTRA_STEP)}`} variant="soft" style={{ flex: 1 }} onPress={() => setExtra(extra + EXTRA_STEP)} />
-          </Row>
-          <Row style={{ alignItems: 'stretch' }}>
-            {(['avalancha', 'nieve'] as const).map((option) => {
-              const result = simulateStrategy(orderDebts(debts, option), extra);
-              return (
-                <View key={option} style={{ flex: 1, padding: 14, borderRadius: 20, backgroundColor: option === strategy ? colors.lime : colors.lavender }}>
-                  <T w="600" size={14}>{option === 'avalancha' ? 'Avalancha' : 'Bola de nieve'}</T>
-                  <T w="700" size={28}>{result.neverPaysOff ? 'Nunca' : `${result.months} meses`}</T>
-                  <T size={13}>{result.neverPaysOff ? 'La cuota no cubre el interés' : `${money(result.interestCents)} de interés`}</T>
-                </View>
-              );
-            })}
-          </Row>
-          <Button label={`Ver ${ordered[0]!.name} mes por mes`} variant="link" onPress={() => router.push(`/tabla?id=${ordered[0]!.id}&extra=${extra}`)} />
+          {ordered.length > 0 ? (
+            <>
+              <SectionTitle title={`Si pagas ${money(extra)} extra al mes`} />
+              <Row>
+                <Button label={`− ${money(EXTRA_STEP)}`} variant="soft" style={{ flex: 1 }} disabled={extra === 0} onPress={() => setExtra(Math.max(0, extra - EXTRA_STEP))} />
+                <Button label={`+ ${money(EXTRA_STEP)}`} variant="soft" style={{ flex: 1 }} onPress={() => setExtra(extra + EXTRA_STEP)} />
+              </Row>
+              <Row style={{ alignItems: 'stretch' }}>
+                {(['avalancha', 'nieve'] as const).map((option) => {
+                  const result = simulateStrategy(orderDebts(debts, option), extra);
+                  return (
+                    <View key={option} style={{ flex: 1, padding: 14, borderRadius: 20, backgroundColor: option === strategy ? colors.lime : colors.lavender }}>
+                      <T w="600" size={14}>{option === 'avalancha' ? 'Avalancha' : 'Bola de nieve'}</T>
+                      <T w="700" size={28}>{result.neverPaysOff ? 'Nunca' : `${result.months} meses`}</T>
+                      <T size={13}>{result.neverPaysOff ? 'La cuota no cubre el interés' : `${money(result.interestCents)} de interés`}</T>
+                    </View>
+                  );
+                })}
+              </Row>
+              <Button label={`Ver ${ordered[0]!.name} mes por mes`} variant="link" onPress={() => router.push(`/tabla?id=${ordered[0]!.id}&extra=${extra}`)} />
+            </>
+          ) : null}
 
           <SectionTitle title="Próximos pagos" />
           {upcomingPayments(debts).map(({ debt, date, days, overdue }) => (

@@ -45,6 +45,8 @@ export interface Expense {
   installmentNumber: number | null;
   totalInstallments: number | null;
   notes: string;
+  /** Primer mes (YYYY-MM) en que ya no se repite. */
+  endMonth?: string | null;
 }
 
 export interface Debt {
@@ -59,6 +61,8 @@ export interface Debt {
   dueDay: number | null;
   category: string;
   paidMonth: string | null; // YYYY-MM
+  /** Cuánto bajó el saldo al marcarla pagada, para poder deshacerlo. */
+  paidCents?: number | null;
   notes: string;
 }
 
