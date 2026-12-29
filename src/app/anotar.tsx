@@ -37,6 +37,15 @@ function applyChanges(repo: Repository, { save, removeId }: { save: Expense[]; r
   if (removeId) repo.remove('expenses', removeId);
 }
 
+/** Lo que falta para poder guardar. `total` es null cuando no es una compra en cuotas. */
+function formProblem(cents: number | null, total: number | null): [string, string] | null {
+  if (!cents) return ['Falta el monto', 'Escribe cuánto gastaste.'];
+  if (total !== null && !(Number.isFinite(total) && total >= 2)) {
+    return ['Revisa las cuotas', 'Escribe en cuántas cuotas es (2 o más).'];
+  }
+  return null;
+}
+
 const close = () => (router.canGoBack() ? router.back() : router.replace('/gastos'));
 
 export default function AddExpense() {
@@ -75,15 +84,13 @@ export default function AddExpense() {
   function save() {
     const cents = parseMoney(amount);
     const total = inParts ? Math.floor(Number(installments)) : null;
-    if (!cents) return Alert.alert('Falta el monto', 'Escribe cuánto gastaste.');
-    if (inParts && (!Number.isFinite(total) || total! < 2)) {
-      return Alert.alert('Revisa las cuotas', 'Escribe en cuántas cuotas es (2 o más).');
-    }
+    const problem = formProblem(cents, total);
+    if (problem) return Alert.alert(...problem);
     change((r) => {
       const next: Expense = {
         id: fromEarlier || !source ? r.newId() : source.id, profileId: profile.id,
         title: title.trim() || CATEGORIES.find((c) => c.name === category)!.short,
-        amountCents: cents, category, type, date, paymentMethod: method,
+        amountCents: cents!, category, type, date, paymentMethod: method,
         isRecurring: !inParts && recurring, isLeak: editing?.isLeak ?? false,
         installmentNumber: inParts ? editing?.installmentNumber ?? 1 : null,
         totalInstallments: total, notes: notes.trim(), endMonth: source?.endMonth ?? null,
@@ -146,18 +153,10 @@ export default function AddExpense() {
 
           <MethodPicker value={method} onChange={setMethod} />
 
-          <Row>
-            <T w="500">Es una compra en cuotas</T>
-            <Switch value={inParts} onValueChange={setInParts} trackColor={{ true: colors.violet }} />
-          </Row>
-          {inParts ? (
-            <Field label="¿En cuántas cuotas? El monto es el de cada una" value={installments} onChangeText={setInstallments} keyboardType="number-pad" />
-          ) : (
-            <Row>
-              <T w="500">Se repite cada mes</T>
-              <Switch value={recurring} onValueChange={setRecurring} trackColor={{ true: colors.violet }} />
-            </Row>
-          )}
+          <RepeatFields
+            inParts={inParts} onInParts={setInParts} installments={installments} onInstallments={setInstallments}
+            recurring={recurring} onRecurring={setRecurring}
+          />
 
           <Field placeholder="Nota (opcional)" value={notes} onChangeText={setNotes} />
           <Button label="Guardar gasto" size={18} style={{ minHeight: 56 }} onPress={save} />
@@ -193,5 +192,28 @@ function MethodPicker({ value, onChange }: Readonly<{ value: PaymentMethod; onCh
         ))}
       </View>
     </View>
+  );
+}
+
+function RepeatFields({ inParts, onInParts, installments, onInstallments, recurring, onRecurring }: Readonly<{
+  inParts: boolean; onInParts: (value: boolean) => void;
+  installments: string; onInstallments: (value: string) => void;
+  recurring: boolean; onRecurring: (value: boolean) => void;
+}>) {
+  return (
+    <>
+      <Row>
+        <T w="500">Es una compra en cuotas</T>
+        <Switch value={inParts} onValueChange={onInParts} trackColor={{ true: colors.violet }} />
+      </Row>
+      {inParts ? (
+        <Field label="¿En cuántas cuotas? El monto es el de cada una" value={installments} onChangeText={onInstallments} keyboardType="number-pad" />
+      ) : (
+        <Row>
+          <T w="500">Se repite cada mes</T>
+          <Switch value={recurring} onValueChange={onRecurring} trackColor={{ true: colors.violet }} />
+        </Row>
+      )}
+    </>
   );
 }
