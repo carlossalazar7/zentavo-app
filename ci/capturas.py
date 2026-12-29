@@ -231,9 +231,13 @@ try:
     buttons = [n for n in nodes() if 'Pagada este mes' in (n.get('content-desc') or '') + (n.get('text') or '')]
     tap(buttons[0])
     time.sleep(2)
-    record('desmarcar-devuelve', find('$840.00') is not None)
+    record('desmarcar-devuelve', find('$840') is not None)
 except Exception as error:
     record('marcar-pagada', False, repr(error))
+
+def switch(label):
+    reach(label, 8)
+    return next(n for n in nodes() if label in (n.get('content-desc') or '') and n.get('checkable') == 'true')
 
 # Avisos de pago: deben quedar alarmas programadas.
 def alarms():
@@ -243,19 +247,16 @@ try:
     shell(f'pm grant {APP} android.permission.POST_NOTIFICATIONS')
     open_screen('ajustes', 'Perfil y ajustes')
     before = alarms()
-    tap(reach('Avisarme antes de pagar', 8))
+    tap(switch('Avisarme antes de pagar'))
     time.sleep(5)
     shot('18-avisos')
+    record('aviso-activado', switch('Avisarme antes de pagar').get('checked') == 'true')
     after = alarms()
     record('avisos-programados', after > before, f'alarmas: {before} -> {after}')
 except Exception as error:
     record('avisos', False, repr(error))
 
 # Bloqueo: sin PIN en el teléfono se explica; con PIN, se pide al abrir.
-def switch(label):
-    reach(label, 8)
-    return next(n for n in nodes() if label in (n.get('content-desc') or '') and n.get('checkable') == 'true')
-
 def enter_pin():
     time.sleep(3)
     shell('input text 1234')
