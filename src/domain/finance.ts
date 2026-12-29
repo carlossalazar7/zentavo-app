@@ -20,7 +20,9 @@ export function togglePaid(debt: Debt, month: string): Debt {
   return { ...debt, paidMonth: month, paidCents: principal, balanceCents: debt.balanceCents - principal };
 }
 
-function monthStatus(income: number, available: number, onPace: boolean) {
+type MonthStatus = 'sin-ingreso' | 'bien' | 'rapido' | 'excedido';
+
+function monthStatus(income: number, available: number, onPace: boolean): MonthStatus {
   if (income <= 0) return 'sin-ingreso';
   if (available < 0) return 'excedido';
   return onPace ? 'bien' : 'rapido';
@@ -58,7 +60,7 @@ export function monthSummary(profile: Profile, expenses: Expense[], debts: Debt[
 }
 
 /** Qué tan pesadas son las cuotas frente al ingreso (porcentaje). */
-function debtLevel(ratio: number) {
+function debtLevel(ratio: number): 'Excelente' | 'Saludable' | 'Alerta' | 'Crítico' {
   if (ratio <= 20) return 'Excelente';
   if (ratio <= 35) return 'Saludable';
   return ratio <= 45 ? 'Alerta' : 'Crítico';
