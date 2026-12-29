@@ -57,6 +57,16 @@ Para Google Play usa `--profile production`, que genera el archivo AAB.
 Los montos se guardan en centavos. Para cambiar el esquema se agrega una migración nueva en
 `src/data/db.ts`; las anteriores no se editan.
 
+## Identidad
+
+Logo "La Z de monedas": cinco monedas vistas de lado forman la Z; la rosada es el centavo que anotas hoy.
+Frase: "Tus centavos, en calma". Letra: Fredoka. Colores: uva `#5B3FD6`, lima `#D4F56A`, chicle `#FF8FA3`, tinta `#231A45`.
+
+- `assets/`: logo en SVG, icono de la app, icono adaptable (con versión de un solo color) y arranque.
+- `store/`: icono de 512×512 y gráfico de 1024×500 para Play Console.
+
+Todas las imágenes salen de `python3 tools/brand.py`; para cambiar el dibujo o los colores se edita ese archivo.
+
 ## Política de privacidad
 
 Google Play pide una dirección pública. La página está en `docs/privacidad.html`: en GitHub,
