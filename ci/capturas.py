@@ -118,6 +118,7 @@ SCREENS = [
     ('10-meta', 'meta', 'Cerrar', False),
     ('11-topes', 'topes', 'Cerrar', False),
     ('14-privacidad', 'privacidad', 'En resumen', True),
+    ('15-bienvenida', 'bienvenida', 'Empezar', True),
 ]
 for name, route, expected, scroll in SCREENS:
     try:
@@ -189,6 +190,89 @@ try:
     record('gasto-en-la-lista', find('Sorbete') is not None)
 except Exception as error:
     record('anotar-gasto', False, repr(error))
+
+def reach(text, swipes=5):
+    for _ in range(swipes):
+        node = find(text)
+        if node is not None and center(node)[1] < 2100:
+            return node
+        swipe_up()
+    return find(text)
+
+
+# Calendario al anotar.
+try:
+    open_screen('anotar', 'Anotar gasto')
+    tap(reach('Fecha:'))
+    shot('16-calendario')
+    record('calendario', find('Hoy') is not None and find('Cerrar') is not None)
+except Exception as error:
+    record('calendario', False, repr(error))
+
+# Marcar pagada baja el saldo y desmarcar lo devuelve.
+try:
+    open_screen('deudas', 'Tarjeta de cr')
+    tap(reach('Marcar pagada'))
+    time.sleep(2)
+    shot('17-deuda-pagada')
+    record('pagada-baja-saldo', find('$780.20') is not None)
+    buttons = [n for n in nodes() if 'Pagada este mes' in (n.get('content-desc') or '') + (n.get('text') or '')]
+    tap(buttons[0])
+    time.sleep(2)
+    record('desmarcar-devuelve', find('$840.00') is not None)
+except Exception as error:
+    record('marcar-pagada', False, repr(error))
+
+# Avisos de pago: deben quedar alarmas programadas.
+def alarms():
+    return shell('dumpsys alarm').count(APP)
+
+try:
+    shell(f'pm grant {APP} android.permission.POST_NOTIFICATIONS')
+    open_screen('ajustes', 'Perfil y ajustes')
+    before = alarms()
+    tap(reach('Avisarme antes de pagar', 8))
+    time.sleep(5)
+    shot('18-avisos')
+    after = alarms()
+    record('avisos-programados', after > before, f'alarmas: {before} -> {after}')
+except Exception as error:
+    record('avisos', False, repr(error))
+
+# Bloqueo: sin PIN en el teléfono se explica; con PIN, se pide al abrir.
+def switch(label):
+    reach(label, 8)
+    return next(n for n in nodes() if label in (n.get('content-desc') or '') and n.get('checkable') == 'true')
+
+def enter_pin():
+    time.sleep(3)
+    shell('input text 1234')
+    shell('input keyevent 66')
+    time.sleep(3)
+
+try:
+    open_screen('ajustes', 'Perfil y ajustes')
+    tap(switch('Bloquear la app'))
+    shot('19-sin-pin')
+    record('sin-pin-avisa', find('Falta un bloqueo') is not None)
+    shell('input keyevent 4')
+    shell('locksettings set-pin 1234')
+    open_screen('ajustes', 'Perfil y ajustes')
+    tap(switch('Bloquear la app'))
+    enter_pin()
+    record('bloqueo-activado', switch('Bloquear la app').get('checked') == 'true')
+    shell(f'am force-stop {APP}')
+    shell(f'am start -W -n {APP}/.MainActivity')
+    time.sleep(6)
+    shot('22-pide-pin')
+    record('pide-pin-al-abrir', find('Puedes gastar') is None)
+    enter_pin()
+    record('entra-con-pin', wait_for('Puedes gastar', 30) is not None)
+    shot('23-desbloqueada')
+except Exception as error:
+    record('bloqueo', False, repr(error))
+finally:
+    shell('locksettings clear --old 1234')
 
 log = adb('logcat', '-d').decode(errors='replace').splitlines()
 keep = [l for l in log if re.search(r'FATAL|AndroidRuntime|ReactNativeJS', l)]
