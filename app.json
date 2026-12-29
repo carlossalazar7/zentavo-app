@@ -6,13 +6,19 @@
     "orientation": "portrait",
     "scheme": "zentavo",
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
     "android": {
       "package": "com.carlossalazar.zentavo",
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#5B3FD6"
+      }
     },
     "ios": {
       "bundleIdentifier": "com.carlossalazar.zentavo"
@@ -24,7 +30,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#5B3FD6"
+          "backgroundColor": "#5B3FD6",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220
         }
       ]
     ]
