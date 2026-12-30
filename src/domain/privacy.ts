@@ -2,8 +2,9 @@
 // Si cambia lo que la app hace con los datos, hay que actualizar esto y correr `npm run privacy`.
 
 export const DEVELOPER = 'Carlos Salazar';
-export const CONTACT_URL = 'https://github.com/carlossalazar7/zentavo-app/issues';
-export const UPDATED = '28 de diciembre de 2026';
+export const CONTACT_EMAIL = 'carlossalazar2228@gmail.com';
+export const CONTACT_URL = `mailto:${CONTACT_EMAIL}`;
+export const UPDATED = '30 de diciembre de 2026';
 
 export interface Section {
   title: string;
@@ -80,7 +81,7 @@ export function privacyPolicy(ai = false): Section[] {
     },
     {
       title: 'Contacto',
-      paragraphs: [`Para consultas sobre privacidad, escribe a ${DEVELOPER} en ${CONTACT_URL}`],
+      paragraphs: [`Para consultas sobre privacidad, escribe a ${DEVELOPER} a ${CONTACT_EMAIL}`],
     },
   ];
 }
@@ -108,7 +109,7 @@ const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;
 
 /** Página pública que pide Google Play: una dirección web abierta, sin iniciar sesión. */
 export function privacyHtml(ai = false): string {
-  const linked = (text: string) => escape(text).replace(CONTACT_URL, `<a href="${CONTACT_URL}">${CONTACT_URL}</a>`);
+  const linked = (text: string) => escape(text).replace(CONTACT_EMAIL, `<a href="${CONTACT_URL}">${CONTACT_EMAIL}</a>`);
   const paragraphs = (section: Section) => section.paragraphs.map((p) => `<p>${linked(p)}</p>`).join('\n');
   const block = (sections: Section[]) =>
     sections.map((s) => `<h3>${escape(s.title)}</h3>\n${paragraphs(s)}`).join('\n');

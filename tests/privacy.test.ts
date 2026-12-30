@@ -9,7 +9,7 @@ test('la página pública de privacidad está al día con la app', () => {
 
 test('la política nombra a la app, al responsable y cómo borrar los datos', () => {
   const html = privacyHtml(false);
-  for (const text of ['Política de privacidad de Zentavo', 'Carlos Salazar', 'Borrar todo', 'issues']) {
+  for (const text of ['Política de privacidad de Zentavo', 'Carlos Salazar', 'Borrar todo', 'mailto:carlossalazar2228@gmail.com']) {
     assert.ok(html.includes(text), text);
   }
 });
