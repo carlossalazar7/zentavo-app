@@ -19,6 +19,8 @@ jobs:
         with:
           node-version: 24
       - run: npm install --no-audit --no-fund
+      - name: Probar la instalación como la hace EAS
+        run: npx --yes npm@10 ci --include=dev --no-audit --no-fund
       - name: Compilar en EAS
         run: npx --yes eas-cli@latest build --platform android --profile production --non-interactive
         env:
