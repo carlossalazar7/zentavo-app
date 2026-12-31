@@ -280,6 +280,59 @@ def type_in(index, value):
     hide_keyboard()
 
 
+def field_text(index=0):
+    fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
+    return fields[index].get('text') or ''
+
+
+# Montos: las comas se ponen solas sin mover el cursor y no se pasa del máximo.
+for name, route, expected, keys, result in [
+    ('sueldo-con-maximo', 'bienvenida', 'Empezar', '999999999999999', '999,999,999'),
+    ('sueldo-con-comas', 'bienvenida', 'Empezar', '12345678.9', '12,345,678.9'),
+    ('gasto-con-maximo', 'anotar', 'Anotar gasto', '999999999999.999', '$999,999,999.99'),
+    ('gasto-con-comas', 'anotar', 'Anotar gasto', '1250.75', '$1,250.75'),
+]:
+    try:
+        open_screen(route, expected)
+        type_in(0, keys)
+        time.sleep(2)
+        shot(f'60-{name}')
+        value = field_text()
+        record(name, value == result, repr(value))
+    except Exception as error:
+        record(name, False, repr(error))
+
+try:
+    open_screen('anotar', 'Anotar gasto')
+    tap([n for n in nodes() if n.get('class') == 'android.widget.EditText'][0])
+    for key in '1250':
+        shell(f'input text {key}')
+        time.sleep(1)
+    shell('input keyevent 67')
+    time.sleep(1)
+    value = field_text()
+    record('borrar-un-digito', value == '$125', repr(value))
+except Exception as error:
+    record('borrar-un-digito', False, repr(error))
+
+# Metas: el aviso diario se programa y se ve en el plan.
+try:
+    open_screen('meta?id=demo-goal-1', 'Cuánto llevas')
+    shot('61-meta-con-montos')
+    before = alarms()
+    tap(switch('Recordármelo cada día'))
+    time.sleep(3)
+    shot('62-meta-con-aviso')
+    tap(reach('Guardar meta'))
+    time.sleep(5)
+    after = alarms()
+    record('aviso-de-meta-programado', after > before, f'alarmas: {before} -> {after}')
+    open_screen('plan', 'Metas de ahorro')
+    record('aviso-de-meta-en-el-plan', reach('Aviso diario', 3) is not None)
+    shot('63-plan-con-aviso')
+except Exception as error:
+    record('aviso-de-meta', False, repr(error))
+
 # Recordatorio diario: activarlo programa avisos.
 try:
     open_screen('avisos', 'Recordarme anotar')
@@ -360,8 +413,9 @@ def add_widget(label, x, y, name):
         if find('Zentavo') is not None:
             break
         swipe_up()
-    tap(find('Zentavo'))
-    time.sleep(3)
+    if find('Zentavo: ') is None:
+        tap(find('Zentavo'))
+        time.sleep(3)
     for _ in range(4):
         node = find(label)
         if node is not None and center(node)[1] < 1900:
@@ -461,6 +515,27 @@ except Exception as error:
     record('bloqueo', False, repr(error))
 finally:
     shell('locksettings clear --old 1234')
+
+try:
+    open_screen('ajustes', 'Perfil y ajustes')
+    reach('Sueldo neto al mes', 8)
+    salary = next(n for n in nodes() if n.get('class') == 'android.widget.EditText' and n.get('content-desc') == 'Sueldo neto al mes')
+    tap(salary)
+    shell('input keyevent 123')
+    shell('input keyevent ' + ' '.join(['67'] * 16))
+    shell('input text 999999999')
+    time.sleep(2)
+    hide_keyboard()
+    shot('64-ajustes-sueldo-maximo')
+    tap(reach('Guardar cambios', 8))
+    tap(wait_for('OK', 10))
+    open_screen('', 'Puedes gastar')
+    shot('65-inicio-con-montos-grandes')
+    record('inicio-con-montos-grandes', find('$') is not None, text_of_screen()[:200])
+    open_screen('plan', 'Metas de ahorro')
+    shot('66-plan-con-montos-grandes')
+except Exception as error:
+    record('montos-grandes', False, repr(error))
 
 log = adb('logcat', '-d').decode(errors='replace').splitlines()
 keep = [l for l in log if re.search(r'FATAL|AndroidRuntime|ReactNativeJS|RNWidget|androidwidget', l)]
