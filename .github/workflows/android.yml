@@ -1,0 +1,27 @@
+# Genera el archivo .aab para Google Play con EAS Build. Se ejecuta a mano (botón "Run workflow")
+# o al subir la rama `compilar-android`. Necesita el secreto EXPO_TOKEN.
+name: Compilar para Play Store
+on:
+  workflow_dispatch:
+  push:
+    branches: [compilar-android]
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - name: Probar la instalación como la hace EAS
+        run: npx --yes npm@10 ci --include=dev --no-audit --no-fund
+      - name: Compilar en EAS
+        run: npx --yes eas-cli@latest build --platform android --profile production --non-interactive
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

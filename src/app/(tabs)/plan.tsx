@@ -7,8 +7,8 @@ import { detectLeaks, planAllocation } from '../../domain/finance';
 import { formatMoney, fromCents } from '../../domain/money';
 import { aiEnabled, askAi } from '../../services/api';
 import { useStore } from '../../state/store';
-import { Bar, Button, Chip, Empty, HeaderTitle, Row, Screen, SectionTitle, Segmented, styles, T } from '../../ui/components';
-import { colors } from '../../ui/theme';
+import { Bar, Button, Chip, Empty, HeaderTitle, Row, Screen, SectionTitle, Segmented, T, useStyles } from '../../ui/components';
+import { useColors } from '../../ui/ThemeContext';
 
 interface Diagnosis {
   overallAssessment?: string;
@@ -19,11 +19,12 @@ type Allocation = ReturnType<typeof planAllocation>;
 type Leaks = ReturnType<typeof detectLeaks>;
 
 export default function PlanScreen() {
-  const { profile, expenses, debts } = useStore();
+  const { profile, expenses, debts, incomes } = useStore();
   const [view, setView] = useState<'repartir' | 'recortar'>('repartir');
   const ai = useDiagnosis();
+  const colors = useColors();
 
-  const allocation = planAllocation(profile, expenses, debts, profile.plan);
+  const allocation = planAllocation(profile, expenses, debts, profile.plan, new Date(), incomes);
   const leaks = detectLeaks(expensesForMonth(expenses, currentMonth()));
   const saving = leaks.reduce((sum, l) => sum + l.saving, 0);
 
@@ -32,10 +33,10 @@ export default function PlanScreen() {
       header={
         <>
           <HeaderTitle title="Tu plan" />
-          <T w="700" size={56} color={colors.white}>
+          <T w="700" size={56} color={colors.onHeader}>
             {formatMoney(view === 'repartir' ? allocation.income : saving, profile.currencySymbol)}
           </T>
-          <T color={colors.white}>{view === 'repartir' ? 'Ingreso de este mes' : 'Puedes liberar cada mes'}</T>
+          <T color={colors.onHeader}>{view === 'repartir' ? 'Ingreso de este mes' : 'Puedes liberar cada mes'}</T>
         </>
       }
     >
@@ -77,16 +78,18 @@ function PlanPicker() {
 
 function BudgetCard({ label, used, limit }: Readonly<{ label: string; used: number; limit: number }>) {
   const money = useMoney();
+  const colors = useColors();
+  const styles = useStyles();
   const over = used > limit;
   return (
     <View style={styles.card}>
       <Row>
         <T w="600" size={17}>{label}</T>
-        <T w="600" size={17} color={over ? colors.red : colors.ink}>
+        <T w="600" size={17} color={over ? colors.danger : colors.text}>
           {over ? `Te pasaste ${money(used - limit)}` : `Quedan ${money(limit - used)}`}
         </T>
       </Row>
-      <Bar pct={usedPercent(used, limit)} track={colors.white} color={over ? colors.pink : colors.violet} />
+      <Bar pct={usedPercent(used, limit)} track={colors.bg} color={over ? colors.pink : colors.accent} />
       <T size={13} color={colors.muted}>{money(used)} de {money(limit)}</T>
     </View>
   );
@@ -95,15 +98,18 @@ function BudgetCard({ label, used, limit }: Readonly<{ label: string; used: numb
 function SavingsCard({ allocation }: Readonly<{ allocation: Allocation }>) {
   const { profile } = useStore();
   const money = useMoney();
+  const colors = useColors();
+  const styles = useStyles();
   const short = allocation.savings < 0;
+  const ink = short ? colors.text : colors.onLime;
   const base = `${profile.plan.savings}% de tu ingreso`;
   return (
-    <View style={[styles.card, { backgroundColor: short ? colors.pinkSoft : colors.lime }]}>
+    <View style={[styles.card, { backgroundColor: short ? colors.dangerSoft : colors.lime }]}>
       <Row>
-        <T w="600" size={17}>{allocation.debtsFromSavings ? 'Ahorro y deudas' : 'Ahorro'}</T>
-        <T w="600" size={17}>{short ? `Te pasaste ${money(-allocation.savings)}` : `Aparta ${money(allocation.savings)}`}</T>
+        <T w="600" size={17} color={ink}>{allocation.debtsFromSavings ? 'Ahorro y deudas' : 'Ahorro'}</T>
+        <T w="600" size={17} color={ink}>{short ? `Te pasaste ${money(-allocation.savings)}` : `Aparta ${money(allocation.savings)}`}</T>
       </Row>
-      <T size={13}>{allocation.debtsFromSavings ? `${base}, menos ${money(allocation.debts.used)} en cuotas` : base}</T>
+      <T size={13} color={ink}>{allocation.debtsFromSavings ? `${base}, menos ${money(allocation.debts.used)} en cuotas` : base}</T>
     </View>
   );
 }
@@ -143,13 +149,15 @@ function Split({ allocation }: Readonly<{ allocation: Allocation }>) {
 }
 
 function Cuts({ leaks, saving, ai }: Readonly<{ leaks: Leaks; saving: number; ai: ReturnType<typeof useDiagnosis> }>) {
+  const colors = useColors();
   const money = useMoney();
+  const styles = useStyles();
   return (
     <>
       <SectionTitle title="Fugas en tus gastos" />
       {leaks.length === 0 ? <Empty text="Este mes no veo fugas. Anota tus gastos para revisarlos." /> : null}
       {leaks.map((leak) => (
-        <Row key={leak.title} style={{ padding: 14, borderRadius: 20, backgroundColor: colors.pinkSoft }}>
+        <Row key={leak.title} style={{ padding: 14, borderRadius: 20, backgroundColor: colors.dangerSoft }}>
           <View style={{ flex: 1 }}>
             <T w="600">{leak.title}</T>
             <T size={13}>{money(leak.total)} este mes, recorta {leak.cutPct}%</T>
@@ -159,8 +167,8 @@ function Cuts({ leaks, saving, ai }: Readonly<{ leaks: Leaks; saving: number; ai
       ))}
       {saving > 0 ? (
         <View style={[styles.card, { backgroundColor: colors.lime }]}>
-          <T w="600" size={17}>En un año serían</T>
-          <T w="700" size={30}>{money(saving * 12)}</T>
+          <T w="600" size={17} color={colors.onLime}>En un año serían</T>
+          <T w="700" size={30} color={colors.onLime}>{money(saving * 12)}</T>
         </View>
       ) : null}
       {aiEnabled ? <AiDiagnosis {...ai} /> : null}
@@ -198,9 +206,11 @@ function useDiagnosis() {
 }
 
 function AiDiagnosis({ diagnosis, busy, diagnose }: Readonly<ReturnType<typeof useDiagnosis>>) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <>
-      {busy ? <ActivityIndicator size="large" color={colors.violet} /> : null}
+      {busy ? <ActivityIndicator size="large" color={colors.accent} /> : null}
       <Button label="Pedir diagnóstico a la IA" disabled={busy} onPress={diagnose} />
       {diagnosis ? (
         <View style={styles.card}>

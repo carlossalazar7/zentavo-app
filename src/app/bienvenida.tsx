@@ -6,11 +6,12 @@ import { parseMoney } from '../domain/money';
 import { importBackup } from '../services/backup';
 import { useStore } from '../state/store';
 import { Button, Chip, Field, Screen, T } from '../ui/components';
-import { colors } from '../ui/theme';
+import { useColors } from '../ui/ThemeContext';
 
 // Primera pantalla de una instalación nueva: de qué trata la app y el único dato que necesita para empezar.
 export default function Welcome() {
   const { profile, change, repo } = useStore();
+  const colors = useColors();
   const [salary, setSalary] = useState('');
   const [currency, setCurrency] = useState(profile.currency);
 
@@ -28,8 +29,8 @@ export default function Welcome() {
       header={
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Image source={require('../../assets/splash-icon.png')} style={{ width: 150, height: 150 }} />
-          <T w="700" size={44} color={colors.white} accessibilityRole="header">zentavo</T>
-          <T size={18} color={colors.lavender}>Tus centavos, en calma</T>
+          <T w="700" size={44} color={colors.onHeader} accessibilityRole="header">zentavo</T>
+          <T size={18} color={colors.onHeader}>Tus centavos, en calma</T>
         </View>
       }
     >

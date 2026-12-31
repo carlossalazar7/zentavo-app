@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "scheme": "zentavo",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "android": {
       "package": "com.carlossalazar.zentavo",
@@ -50,6 +50,12 @@
           "faceIDPermission": "Zentavo usa Face ID para desbloquear la app."
         }
       ]
-    ]
+    ],
+    "owner": "carloszalazar11",
+    "extra": {
+      "eas": {
+        "projectId": "f55a9f08-e338-41d1-b519-a6c476686448"
+      }
+    }
   }
 }

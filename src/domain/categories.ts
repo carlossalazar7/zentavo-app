@@ -1,9 +1,10 @@
-import type { ExpenseType, Plan } from './types';
+import type { CustomCategory, ExpenseType, IncomeSource, Plan } from './types';
 
 export interface Category {
   name: string; // mismo nombre que la versión web, para poder importar respaldos
   short: string;
   type: ExpenseType;
+  color?: string; // solo las categorías propias
 }
 
 export const CATEGORIES: Category[] = [
@@ -34,6 +35,27 @@ export function matchCategory(name: string | undefined): Category {
 
 export function shortName(category: string): string {
   return CATEGORIES.find((c) => c.name === category)?.short ?? category;
+}
+
+export const CATEGORY_COLORS = ['#5B3FD6', '#D4F56A', '#FF8FA3', '#7CC8F2', '#FFB454', '#4FBF8B'];
+
+export const INCOME_SOURCES: IncomeSource[] = ['Remesa', 'Trabajo extra', 'Venta', 'Regalo', 'Otro'];
+
+/** Las categorías de la app seguidas de las propias. */
+export const allCategories = (custom: CustomCategory[]): Category[] => [
+  ...CATEGORIES,
+  ...custom.map((c) => ({ name: c.name, short: c.name, type: c.type, color: c.color })),
+];
+
+/** Por qué no se puede usar un nombre de categoría; `null` si está libre. */
+export function categoryNameProblem(name: string, custom: CustomCategory[], editingId?: string): string | null {
+  const value = name.trim().toLowerCase();
+  if (!value) return 'Escribe un nombre.';
+  const taken = [
+    ...CATEGORIES.flatMap((c) => [c.name, c.short]),
+    ...custom.filter((c) => c.id !== editingId).map((c) => c.name),
+  ];
+  return taken.some((n) => n.toLowerCase() === value) ? 'Ya tienes una categoría con ese nombre.' : null;
 }
 
 export const PLANS: Plan[] = [

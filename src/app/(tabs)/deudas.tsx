@@ -7,8 +7,8 @@ import {
 } from '../../domain/finance';
 import { formatMoney } from '../../domain/money';
 import { useStore } from '../../state/store';
-import { Bar, Button, Empty, HeaderTitle, Row, Screen, SectionTitle, Segmented, styles, T } from '../../ui/components';
-import { colors } from '../../ui/theme';
+import { Bar, Button, Empty, HeaderTitle, Row, Screen, SectionTitle, Segmented, T, useStyles } from '../../ui/components';
+import { useColors } from '../../ui/ThemeContext';
 
 const EXTRA_STEP = 500; // centavos
 
@@ -20,6 +20,8 @@ function dueLabel(days: number, overdue: boolean) {
 
 export default function Debts() {
   const { profile, debts, change } = useStore();
+  const colors = useColors();
+  const styles = useStyles();
   const [strategy, setStrategy] = useState<Strategy>('avalancha');
   const [extra, setExtra] = useState(2500);
   const money = (cents: number) => formatMoney(cents, profile.currencySymbol);
@@ -35,13 +37,13 @@ export default function Debts() {
       header={
         <>
           <HeaderTitle title="Deudas" right={<Button label="+ Agregar" variant="lime" size={14} onPress={() => router.push('/deuda')} />} />
-          <T w="700" size={56} color={colors.white}>{money(metrics.balance)}</T>
-          <T color={colors.white}>Pagas {money(metrics.committed)} al mes{metrics.ratio ? `, el ${metrics.ratio}% de tu ingreso` : ''}</T>
+          <T w="700" size={56} color={colors.onHeader}>{money(metrics.balance)}</T>
+          <T color={colors.onHeader}>Pagas {money(metrics.committed)} al mes{metrics.ratio ? `, el ${metrics.ratio}% de tu ingreso` : ''}</T>
           <View style={{ marginTop: 12, gap: 6 }}>
-            <Bar pct={metrics.ratio} color={colors.lime} track={colors.violetTrack} height={12} />
+            <Bar pct={metrics.ratio} color={colors.lime} track={colors.headerTrack} height={12} />
             <Row>
-              <T w="600" size={14} color={colors.white}>Nivel {metrics.level.toLowerCase()}</T>
-              <T size={14} color={colors.white}>Cuida no pasar de 35%</T>
+              <T w="600" size={14} color={colors.onHeader}>Nivel {metrics.level.toLowerCase()}</T>
+              <T size={14} color={colors.onHeader}>Cuida no pasar de 35%</T>
             </Row>
           </View>
         </>
@@ -91,10 +93,10 @@ export default function Debts() {
                 {(['avalancha', 'nieve'] as const).map((option) => {
                   const result = simulateStrategy(orderDebts(debts, option), extra);
                   return (
-                    <View key={option} style={{ flex: 1, padding: 14, borderRadius: 20, backgroundColor: option === strategy ? colors.lime : colors.lavender }}>
-                      <T w="600" size={14}>{option === 'avalancha' ? 'Avalancha' : 'Bola de nieve'}</T>
-                      <T w="700" size={28}>{result.neverPaysOff ? 'Nunca' : `${result.months} meses`}</T>
-                      <T size={13}>{result.neverPaysOff ? 'La cuota no cubre el interés' : `${money(result.interestCents)} de interés`}</T>
+                    <View key={option} style={{ flex: 1, padding: 14, borderRadius: 20, backgroundColor: option === strategy ? colors.lime : colors.surface }}>
+                      <T w="600" size={14} color={option === strategy ? colors.onLime : colors.text}>{option === 'avalancha' ? 'Avalancha' : 'Bola de nieve'}</T>
+                      <T w="700" size={28} color={option === strategy ? colors.onLime : colors.text}>{result.neverPaysOff ? 'Nunca' : `${result.months} meses`}</T>
+                      <T size={13} color={option === strategy ? colors.onLime : colors.text}>{result.neverPaysOff ? 'La cuota no cubre el interés' : `${money(result.interestCents)} de interés`}</T>
                     </View>
                   );
                 })}
@@ -105,7 +107,7 @@ export default function Debts() {
 
           <SectionTitle title="Próximos pagos" />
           {upcomingPayments(debts).map(({ debt, date, days, overdue }) => (
-            <Row key={debt.id} style={{ padding: 14, borderRadius: 20, borderWidth: 2, borderColor: colors.lavender, backgroundColor: overdue || days <= 5 ? colors.pinkSoft : colors.white }}>
+            <Row key={debt.id} style={{ padding: 14, borderRadius: 20, borderWidth: 2, borderColor: colors.surface, backgroundColor: overdue || days <= 5 ? colors.dangerSoft : colors.bg }}>
               <View style={{ flex: 1 }}>
                 <T w="600">{Number(date.slice(8))} de {MONTHS[Number(date.slice(5, 7)) - 1]}</T>
                 <T size={13}>

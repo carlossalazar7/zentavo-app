@@ -2,8 +2,9 @@
 // Si cambia lo que la app hace con los datos, hay que actualizar esto y correr `npm run privacy`.
 
 export const DEVELOPER = 'Carlos Salazar';
-export const CONTACT_URL = 'https://github.com/carlossalazar7/zentavo-app/issues';
-export const UPDATED = '28 de diciembre de 2026';
+export const CONTACT_EMAIL = 'carlossalazar2228@gmail.com';
+export const CONTACT_URL = `mailto:${CONTACT_EMAIL}`;
+export const UPDATED = '30 de diciembre de 2026';
 
 export interface Section {
   title: string;
@@ -21,7 +22,7 @@ export function privacyPolicy(ai = false): Section[] {
     {
       title: 'Qué datos maneja la app',
       paragraphs: [
-        'Los que tú escribes o importas: nombres de perfiles, ingresos, gastos, deudas, metas de ahorro, topes y notas. Se guardan en una base de datos dentro de tu teléfono. No necesitas crear una cuenta.',
+        'Los que tú escribes o importas: nombres de perfiles, ingresos, gastos, categorías, deudas, metas de ahorro, topes y notas. Se guardan en una base de datos dentro de tu teléfono. No necesitas crear una cuenta.',
       ],
     },
     {
@@ -54,7 +55,8 @@ export function privacyPolicy(ai = false): Section[] {
         ai
           ? 'La cámara se pide solo si eliges leer un ticket. Para importar un respaldo se abre el selector de archivos y la app lee únicamente el archivo que elijas.'
           : 'La app no pide cámara, micrófono, ubicación ni contactos. Para importar un respaldo se abre el selector de archivos y la app lee únicamente el archivo que elijas.',
-        'Si activas los avisos de pago, la app pide permiso para mostrar notificaciones. Se programan en tu teléfono, sin pasar por ningún servidor, y muestran el nombre de la deuda.',
+        'Si activas los avisos de pago o el recordatorio diario, la app pide permiso para mostrar notificaciones. Se programan en tu teléfono, sin pasar por ningún servidor. Los avisos de pago muestran el nombre de la deuda.',
+        'Si pones el widget de Zentavo en tu pantalla de inicio, muestra cuánto puedes gastar hoy a quien vea tu pantalla. Con el bloqueo de la app activado, el monto se oculta.',
       ],
     },
     {
@@ -80,7 +82,7 @@ export function privacyPolicy(ai = false): Section[] {
     },
     {
       title: 'Contacto',
-      paragraphs: [`Para consultas sobre privacidad, escribe a ${DEVELOPER} en ${CONTACT_URL}`],
+      paragraphs: [`Para consultas sobre privacidad, escribe a ${DEVELOPER} a ${CONTACT_EMAIL}`],
     },
   ];
 }
@@ -108,7 +110,7 @@ const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;
 
 /** Página pública que pide Google Play: una dirección web abierta, sin iniciar sesión. */
 export function privacyHtml(ai = false): string {
-  const linked = (text: string) => escape(text).replace(CONTACT_URL, `<a href="${CONTACT_URL}">${CONTACT_URL}</a>`);
+  const linked = (text: string) => escape(text).replace(CONTACT_EMAIL, `<a href="${CONTACT_URL}">${CONTACT_EMAIL}</a>`);
   const paragraphs = (section: Section) => section.paragraphs.map((p) => `<p>${linked(p)}</p>`).join('\n');
   const block = (sections: Section[]) =>
     sections.map((s) => `<h3>${escape(s.title)}</h3>\n${paragraphs(s)}`).join('\n');
