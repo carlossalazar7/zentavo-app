@@ -1,6 +1,6 @@
 // Datos de ejemplo, solo para las capturas de pantalla (EXPO_PUBLIC_DEMO=1).
 import type { Repository } from '../data/repository';
-import { currentMonth, todayLocal } from '../domain/dates';
+import { currentMonth, shiftMonth, todayLocal } from '../domain/dates';
 import { DEFAULT_PLAN } from '../domain/categories';
 
 export function seedDemo(repo: Repository) {
@@ -48,5 +48,16 @@ export function seedDemo(repo: Repository) {
     ([category, limitCents], i) =>
       repo.save('budgets', { id: `demo-budget-${i}`, profileId, category: category as string, limitCents: limitCents as number }),
   );
+  // Meses anteriores para el resumen, una categoría propia y dos ingresos sueltos.
+  [45500, 49800, 47000, 54100, 52030].forEach((amountCents, i) =>
+    repo.save('expenses', {
+      id: `demo-past-${i}`, profileId, title: `Gastos del mes ${i + 1}`, amountCents, category: 'Otros Imprevistos',
+      type: 'Deseo', date: `${shiftMonth(currentMonth(), i - 5)}-10`, paymentMethod: 'Efectivo', isRecurring: false,
+      isLeak: false, installmentNumber: null, totalInstallments: null, notes: '',
+    }),
+  );
+  repo.saveCategory({ id: 'demo-category-1', profileId, name: 'Iglesia', type: 'Deseo', color: '#FF8FA3' });
+  repo.save('incomes', { id: 'demo-income-1', profileId, title: 'De mi tía', amountCents: 5000, source: 'Remesa', date: day(5) });
+  repo.save('incomes', { id: 'demo-income-2', profileId, title: 'Diseño para un amigo', amountCents: 6000, source: 'Trabajo extra', date: day(12) });
   repo.setSetting('demo', 'yes');
 }

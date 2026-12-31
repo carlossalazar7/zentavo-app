@@ -134,6 +134,9 @@ SCREENS = [
     ('11-topes', 'topes', 'Cerrar', False),
     ('14-privacidad', 'privacidad', 'En resumen', True),
     ('15-bienvenida', 'bienvenida', 'Empezar', True),
+    ('30-avisos', 'avisos', 'Recordarme anotar', False),
+    ('31-categorias', 'categorias', 'Nueva categor', True),
+    ('32-ingreso', 'ingreso', 'Anotar ingreso', True),
 ]
 for name, route, expected, scroll in SCREENS:
     try:
@@ -255,7 +258,7 @@ def alarms():
 
 try:
     shell(f'pm grant {APP} android.permission.POST_NOTIFICATIONS')
-    open_screen('ajustes', 'Perfil y ajustes')
+    open_screen('avisos', 'Recordarme anotar')
     before = alarms()
     tap(switch('Avisarme antes de pagar'))
     time.sleep(5)
@@ -265,6 +268,154 @@ try:
     record('avisos-programados', after > before, f'alarmas: {before} -> {after}')
 except Exception as error:
     record('avisos', False, repr(error))
+
+def text_of_screen():
+    return ' | '.join(filter(None, ((n.get('text') or '') or (n.get('content-desc') or '') for n in nodes())))
+
+
+def type_in(index, value):
+    fields = [n for n in nodes() if n.get('class') == 'android.widget.EditText']
+    tap(fields[index])
+    shell(f'input text {value}')
+    hide_keyboard()
+
+
+# Recordatorio diario: activarlo programa avisos.
+try:
+    open_screen('avisos', 'Recordarme anotar')
+    before = alarms()
+    tap(switch('Recordarme anotar gastos'))
+    time.sleep(5)
+    shot('33-recordatorio')
+    record('recordatorio-activado', find('8:00 p. m.') is not None and find('Así se verá') is not None)
+    tap(switch('Solo si no he anotado nada hoy'))
+    time.sleep(5)
+    after = alarms()
+    record('recordatorio-programado', after > before, f'alarmas: {before} -> {after}')
+except Exception as error:
+    record('recordatorio', False, repr(error))
+
+# Resumen del mes.
+try:
+    open_screen('gastos', 'Presupuestos')
+    tap(wait_for('Resumen', 20))
+    time.sleep(2)
+    shot('34-resumen')
+    record('resumen', find('6 meses') is not None and find('que en') is not None, text_of_screen()[:200])
+    swipe_up()
+    shot('34-resumen-abajo')
+except Exception as error:
+    record('resumen', False, repr(error))
+
+# Categoría propia: crearla y verla al anotar.
+try:
+    open_screen('categorias', 'Nueva categor')
+    type_in(0, 'Mascotas')
+    tap(reach('Crear categor'))
+    time.sleep(2)
+    shot('35-categoria-creada')
+    open_screen('anotar', 'Anotar gasto')
+    record('categoria-propia', reach('Mascotas', 3) is not None and find('Iglesia') is not None)
+    shot('36-anotar-con-categorias')
+except Exception as error:
+    record('categoria-propia', False, repr(error))
+
+# Ingreso suelto: se guarda, aparece en la lista y sube lo que se puede gastar.
+def per_day():
+    open_screen('', 'Puedes gastar')
+    return next((n.get('text') for n in nodes() if (n.get('text') or '').startswith('$')), None)
+
+try:
+    before_amount = per_day()
+    open_screen('ingreso', 'Anotar ingreso')
+    type_in(0, '500')
+    tap(reach('Guardar ingreso'))
+    time.sleep(2)
+    shot('37-ingreso-guardado')
+    record('ingreso-en-la-lista', reach('+ $500') is not None)
+    after_amount = per_day()
+    shot('38-inicio-con-ingreso')
+    record('ingreso-sube-el-disponible', before_amount != after_amount, f'{before_amount} -> {after_amount}')
+except Exception as error:
+    record('ingreso', False, repr(error))
+
+# Widgets: que Android los conozca, que lleven la letra y que se puedan poner en la pantalla de inicio.
+try:
+    providers = shell('dumpsys appwidget')
+    record('widgets-registrados', 'ZentavoGrande' in providers and 'ZentavoChico' in providers)
+    files = subprocess.run([aapt, 'list', sys.argv[1]], capture_output=True, text=True).stdout
+    record('widgets-con-fredoka', 'assets/fonts/Fredoka_700Bold.ttf' in files)
+except Exception as error:
+    record('widgets-registrados', False, repr(error))
+
+
+def add_widget(label, x, y, name):
+    shell('input keyevent 3')
+    time.sleep(2)
+    shell('input swipe 540 1300 540 1300 1200')  # pulsación larga en el fondo
+    time.sleep(2)
+    tap(wait_for('Widgets', 20))
+    time.sleep(3)
+    for _ in range(8):
+        if find('Zentavo') is not None:
+            break
+        swipe_up()
+    tap(find('Zentavo'))
+    time.sleep(3)
+    for _ in range(4):
+        node = find(label)
+        if node is not None and center(node)[1] < 1900:
+            break
+        swipe_up()
+    shot(f'{name}-selector')
+    px, py = center(find(label))
+    # La vista previa está encima del nombre.
+    shell(f'input draganddrop {px} {max(py - 200, 200)} {x} {y} 2500')
+    time.sleep(8)
+
+
+try:
+    add_widget('Zentavo: hoy', 540, 700, '40-widget-grande')
+    shell('input keyevent 3')
+    time.sleep(8)
+    shot('41-widget-en-inicio')
+    add_widget('Zentavo: chico', 300, 1500, '42-widget-chico')
+    shell('input keyevent 3')
+    time.sleep(8)
+    shot('43-dos-widgets')
+except Exception as error:
+    shot('43-widget-error')
+    record('widget-en-inicio', False, repr(error))
+
+# Modo oscuro.
+def is_dark():
+    from PIL import Image
+    image = Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p'))).convert('RGB')
+    width, height = image.size
+    pixel = image.getpixel((8, height * 3 // 4))  # margen izquierdo, fuera de las tarjetas
+    return max(pixel) < 80
+
+try:
+    open_screen('ajustes', 'Perfil y ajustes')
+    tap(reach('Oscuro', 8))
+    time.sleep(3)
+    shot('50-oscuro-ajustes')
+    for name, route, expected in [('inicio', '', 'Puedes gastar'), ('gastos', 'gastos', 'Presupuestos'),
+                                  ('deudas', 'deudas', 'Tarjeta de cr'), ('plan', 'plan', 'Metas de ahorro'),
+                                  ('anotar', 'anotar', 'Anotar gasto'), ('avisos', 'avisos', 'Recordarme anotar'),
+                                  ('categorias', 'categorias', 'Nueva categor'), ('ingreso', 'ingreso', 'Anotar ingreso')]:
+        ok = open_screen(route, expected)
+        shot(f'51-oscuro-{name}')
+        record(f'oscuro-{name}', ok and is_dark())
+    open_screen('gastos', 'Presupuestos')
+    tap(wait_for('Resumen', 20))
+    time.sleep(2)
+    shot('51-oscuro-resumen')
+    open_screen('ajustes', 'Perfil y ajustes')
+    tap(reach('Claro', 8))
+    time.sleep(3)
+except Exception as error:
+    record('modo-oscuro', False, repr(error))
 
 # Bloqueo: sin PIN en el teléfono se explica; con PIN, se pide al abrir.
 def enter_pin():
@@ -297,7 +448,8 @@ try:
     time.sleep(3)
     shot('24-recientes')
     shell('input keyevent 3')
-    time.sleep(2)
+    time.sleep(8)
+    shot('44-widgets-con-bloqueo')
     open_screen('ajustes', 'Perfil y ajustes')
     enter_pin()
     tap(switch('Bloquear la app'))
@@ -311,6 +463,6 @@ finally:
     shell('locksettings clear --old 1234')
 
 log = adb('logcat', '-d').decode(errors='replace').splitlines()
-keep = [l for l in log if re.search(r'FATAL|AndroidRuntime|ReactNativeJS', l)]
+keep = [l for l in log if re.search(r'FATAL|AndroidRuntime|ReactNativeJS|RNWidget|androidwidget', l)]
 (OUT / 'errores.txt').write_text('\n'.join(keep[-300:]) + '\n')
 (OUT / 'resultado.txt').write_text('\n'.join(report) + '\n')
