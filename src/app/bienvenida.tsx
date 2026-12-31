@@ -5,7 +5,8 @@ import { CURRENCIES } from '../domain/categories';
 import { parseMoney } from '../domain/money';
 import { importBackup } from '../services/backup';
 import { useStore } from '../state/store';
-import { Button, Chip, Field, Screen, T } from '../ui/components';
+import { Button, Chip, Screen, T } from '../ui/components';
+import { MoneyField } from '../ui/MoneyField';
 import { useColors } from '../ui/ThemeContext';
 
 // Primera pantalla de una instalación nueva: de qué trata la app y el único dato que necesita para empezar.
@@ -35,7 +36,10 @@ export default function Welcome() {
       }
     >
       <T size={17}>Anota lo que gastas y te digo cuánto puedes gastar hoy. No necesitas cuenta: tus datos se quedan en este teléfono.</T>
-      <Field label="¿Cuánto ganas al mes?" value={salary} onChangeText={setSalary} keyboardType="decimal-pad" placeholder="0.00" />
+      <MoneyField
+        label="¿Cuánto ganas al mes?" value={salary} onChangeText={setSalary} hint="Hasta 9 dígitos y 2 decimales"
+        symbol={CURRENCIES.find((c) => c.code === currency)?.symbol}
+      />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {CURRENCIES.map((c) => <Chip key={c.code} label={`${c.code} ${c.symbol}`} active={c.code === currency} onPress={() => setCurrency(c.code)} />)}
       </View>

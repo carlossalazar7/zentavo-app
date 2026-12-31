@@ -1,21 +1,22 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
-import { parseMoney } from '../domain/money';
+import { amountFromCents, parseMoney } from '../domain/money';
 import { GOAL_REMINDER_TIMES, savedTimeLabel } from '../domain/reminders';
 import { useStore } from '../state/store';
 import { askForReminders } from '../ui/askForReminders';
 import { Button, Chip, Field, HeaderTitle, Screen } from '../ui/components';
 import { closeForm } from '../ui/form';
 import { Toggle } from '../ui/Toggle';
+import { MoneyField } from '../ui/MoneyField';
 
 export default function GoalForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { profile, goals, change } = useStore();
   const goal = goals.find((g) => g.id === id);
   const [name, setName] = useState(goal?.name ?? '');
-  const [target, setTarget] = useState(goal ? String(goal.targetCents / 100) : '');
-  const [current, setCurrent] = useState(goal ? String(goal.currentCents / 100) : '');
+  const [target, setTarget] = useState(goal ? amountFromCents(goal.targetCents) : '');
+  const [current, setCurrent] = useState(goal ? amountFromCents(goal.currentCents) : '');
   const [reminderTime, setReminderTime] = useState(goal?.reminderTime ?? null);
 
   async function toggleReminder(on: boolean) {
@@ -38,8 +39,8 @@ export default function GoalForm() {
   return (
     <Screen header={<HeaderTitle title={goal ? 'Editar meta' : 'Nueva meta'} right={<Button label="Cerrar" variant="header" onPress={closeForm} />} />}>
       <Field label="Nombre" placeholder="Fondo de emergencia" value={name} onChangeText={setName} />
-      <Field label="Cuánto quieres juntar" value={target} onChangeText={setTarget} keyboardType="decimal-pad" />
-      <Field label="Cuánto llevas" value={current} onChangeText={setCurrent} keyboardType="decimal-pad" />
+      <MoneyField label="Cuánto quieres juntar" value={target} onChangeText={setTarget} />
+      <MoneyField label="Cuánto llevas" value={current} onChangeText={setCurrent} />
       <Toggle
         label="Recordármelo cada día" help="Un aviso diario para apartar algo. Se detiene cuando llegas a la meta."
         value={reminderTime !== null} onChange={toggleReminder}

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { expensesForMonth, isValidDate, monthGrid, monthWeeks, occurrence, retireOlder, shiftMonth, todayLocal } from '../src/domain/dates';
 import { goalReminders, savedTimeLabel, needsBackupReminder, paymentReminders } from '../src/domain/reminders';
 import { debtMetrics, monthSummary, simulateStrategy, orderDebts, amortizationSchedule, upcomingPayments, planAllocation, togglePaid } from '../src/domain/finance';
-import { formatMoney, parseMoney } from '../src/domain/money';
+import { amountFromCents, formatMoney, parseMoney, typeAmount, typeWhole } from '../src/domain/money';
 import { changesForDelete, changesForSave } from '../src/domain/series';
 import { expensesToCsv } from '../src/domain/csv';
 import { DEFAULT_PLAN } from '../src/domain/categories';
@@ -184,4 +184,37 @@ test('el calendario tiene semanas de 7 días con cada fecha en su día', () => {
   assert.equal(weeks[0]!.indexOf(1), 1); // 1 de diciembre de 2026: martes
   assert.equal(weeks[4]!.indexOf(29), 1); // 29: martes
   assert.equal(weeks.flat().filter(Boolean).length, 31);
+});
+
+/** Lo que queda en el campo al escribir tecla por tecla. */
+const typed = (keys: string, start = '') => [...keys].reduce((value, key) => typeAmount(value, value + key), start);
+
+test('los montos se escriben con comas y no pasan del máximo', () => {
+  assert.equal(typed('1250.5'), '1,250.5');
+  assert.equal(typed('9'.repeat(30)), '999,999,999');
+  assert.equal(typed('.999', '999,999,999'), '999,999,999.99');
+  assert.equal(typed('007'), '7');
+  assert.equal(typed('.5'), '0.5');
+  assert.equal(parseMoney(typed('999999999999.99')), 99_999_999_999);
+});
+
+test('coma como decimal, texto pegado y borrado', () => {
+  assert.equal(typed('1250,5'), '1,250.5');
+  assert.equal(typeAmount('', '6,75'), '6.75');
+  assert.equal(typeAmount('', '123456789012345'), '123,456,789');
+  assert.equal(typeAmount('1,250', '1,25'), '125');
+  // Borrar la coma de miles borra también el dígito anterior, para no quedar atascado.
+  assert.equal(typeAmount('1,250', '1250'), '250');
+  assert.equal(typeAmount('12,500', '12500'), '1,500');
+  assert.equal(typeAmount('$999,999,999', '$999,999,9999'), '999,999,999');
+});
+
+test('montos guardados, interés, día de pago y cuotas', () => {
+  assert.equal(amountFromCents(125050), '1,250.50');
+  assert.equal(amountFromCents(0), '0');
+  assert.equal(amountFromCents(1e22), '999,999,999.99');
+  assert.equal(typeAmount('999', '9999', 3), '999');
+  assert.equal(typeWhole('3', '32', 31), '3');
+  assert.equal(typeWhole('3', '31', 31), '31');
+  assert.equal(typeWhole('36', '361', 360), '36');
 });

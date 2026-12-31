@@ -34,7 +34,7 @@ export default function PlanScreen() {
       header={
         <>
           <HeaderTitle title="Tu plan" />
-          <T w="700" size={56} color={colors.onHeader}>
+          <T w="700" size={56} color={colors.onHeader} numberOfLines={1} adjustsFontSizeToFit>
             {formatMoney(view === 'repartir' ? allocation.income : saving, profile.currencySymbol)}
           </T>
           <T color={colors.onHeader}>{view === 'repartir' ? 'Ingreso de este mes' : 'Puedes liberar cada mes'}</T>

@@ -37,7 +37,7 @@ export default function Debts() {
       header={
         <>
           <HeaderTitle title="Deudas" right={<Button label="+ Agregar" variant="lime" size={14} onPress={() => router.push('/deuda')} />} />
-          <T w="700" size={56} color={colors.onHeader}>{money(metrics.balance)}</T>
+          <T w="700" size={56} color={colors.onHeader} numberOfLines={1} adjustsFontSizeToFit>{money(metrics.balance)}</T>
           <T color={colors.onHeader}>Pagas {money(metrics.committed)} al mes{metrics.ratio ? `, el ${metrics.ratio}% de tu ingreso` : ''}</T>
           <View style={{ marginTop: 12, gap: 6 }}>
             <Bar pct={metrics.ratio} color={colors.lime} track={colors.headerTrack} height={12} />

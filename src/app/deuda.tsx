@@ -1,16 +1,17 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
-import { parseMoney } from '../domain/money';
+import { amountFromCents, parseMoney, typeAmount, typeWhole } from '../domain/money';
 import { useStore } from '../state/store';
 import { Button, Field, HeaderTitle, Screen } from '../ui/components';
 import { closeForm } from '../ui/form';
+import { MoneyField } from '../ui/MoneyField';
 
 export default function DebtForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { profile, debts, change } = useStore();
   const debt = debts.find((d) => d.id === id);
-  const units = (cents?: number) => (cents ? String(cents / 100) : '');
+  const units = (cents?: number) => (cents ? amountFromCents(cents) : '');
 
   const [name, setName] = useState(debt?.name ?? '');
   const [balance, setBalance] = useState(units(debt?.balanceCents));
@@ -52,10 +53,10 @@ export default function DebtForm() {
   return (
     <Screen header={<HeaderTitle title={debt ? 'Editar deuda' : 'Nueva deuda'} right={<Button label="Cerrar" variant="header" onPress={closeForm} />} />}>
       <Field label="Nombre" placeholder="Tarjeta de crédito" value={name} onChangeText={setName} />
-      <Field label="Cuánto debes" value={balance} onChangeText={setBalance} keyboardType="decimal-pad" />
-      <Field label="Cuota al mes" value={payment} onChangeText={setPayment} keyboardType="decimal-pad" />
-      <Field label="Interés anual (%)" value={rate} onChangeText={setRate} keyboardType="decimal-pad" />
-      <Field label="Día de pago (opcional)" value={day} onChangeText={setDay} keyboardType="number-pad" />
+      <MoneyField label="Cuánto debes" value={balance} onChangeText={setBalance} />
+      <MoneyField label="Cuota al mes" value={payment} onChangeText={setPayment} />
+      <Field label="Interés anual (%)" value={rate} onChangeText={(text) => setRate(typeAmount(rate, text, 3))} keyboardType="decimal-pad" />
+      <Field label="Día de pago (opcional)" value={day} onChangeText={(text) => setDay(typeWhole(day, text, 31))} keyboardType="number-pad" />
       <Button label="Guardar deuda" onPress={save} />
       {debt ? <Button label="Borrar deuda" variant="danger" onPress={remove} /> : null}
     </Screen>

@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 import { formatMoney, parseMoney } from '../domain/money';
 import { useStore } from '../state/store';
-import { Button, Field, HeaderTitle, Screen, T } from '../ui/components';
+import { Button, HeaderTitle, Screen, T } from '../ui/components';
 import { closeForm } from '../ui/form';
+import { MoneyField } from '../ui/MoneyField';
 
 export default function ExtraPayment() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -24,7 +25,7 @@ export default function ExtraPayment() {
       {debt ? (
         <>
           <T size={17}>{debt.name}: debes {formatMoney(debt.balanceCents, profile.currencySymbol)}</T>
-          <Field label="Monto del abono" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" autoFocus />
+          <MoneyField label="Monto del abono" value={amount} onChangeText={setAmount} autoFocus />
           <Button label="Guardar abono" onPress={save} />
         </>
       ) : (

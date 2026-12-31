@@ -17,7 +17,7 @@ export function MonthTotal({ month }: Readonly<{ month: string }>) {
   const previous = MONTHS[Number(shiftMonth(month, -1).slice(5, 7)) - 1]!;
   return (
     <>
-      <T w="700" size={52} color={colors.onHeader}>{money(now!.total)}</T>
+      <T w="700" size={52} color={colors.onHeader} numberOfLines={1} adjustsFontSizeToFit>{money(now!.total)}</T>
       <T color={colors.onHeader}>{comparison(now!.total, before!.total, previous, money)}</T>
     </>
   );
