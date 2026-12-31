@@ -5,16 +5,27 @@ App de finanzas personales en React Native (Expo SDK 58). La versión web sigue 
 
 Los datos se guardan en el teléfono (SQLite). La app funciona sin internet.
 
-## Empezar
+## Levantar el proyecto en tu computadora
 
-Necesitas Node 22 o superior.
+Necesitas [Git](https://git-scm.com) y [Node.js](https://nodejs.org) 22.13 o superior (la versión LTS sirve).
 
 ```bash
+git clone https://github.com/carlossalazar7/zentavo-app.git
+cd zentavo-app
 npm install
-npx expo install --fix   # ajusta versiones a las de tu SDK
-npm test
-npm start                # abre en un emulador o teléfono
+npm start
 ```
+
+`npm start` muestra un código QR. Con el teléfono en la misma red wifi que la computadora:
+
+- **Expo Go** (lo más rápido): instálalo desde la tienda y escanea el código (en iPhone, con la cámara).
+  Sirve solo mientras Expo Go sea compatible con SDK 58, y no incluye el widget.
+  Si no conecta, prueba `npx expo start --tunnel`.
+- **Android con todo, incluido el widget**: instala [Android Studio](https://developer.android.com/studio),
+  conecta el teléfono por USB con la depuración activada (o abre un emulador) y ejecuta `npx expo run:android`.
+  La primera compilación tarda bastante.
+
+Para revisar el código: `npm test`, `npm run typecheck` y `npm run lint`.
 
 Después de la primera instalación, sube `package-lock.json` al repositorio.
 
@@ -50,7 +61,8 @@ Para Google Play usa `--profile production`, que genera el archivo AAB.
 | `src/app` | Pantallas (una por archivo) |
 | `src/domain` | Cálculos y tipos, sin nada de la interfaz |
 | `src/data` | SQLite: esquema, migraciones y repositorio |
-| `src/ui` | Colores, tipografía y componentes |
+| `src/ui` | Colores (claro y oscuro), tipografía y componentes |
+| `src/widget` | Widgets de la pantalla de inicio (solo Android) |
 | `server` | API que habla con Gemini |
 | `tests` | Pruebas de cálculos y datos |
 

@@ -47,6 +47,8 @@ const TABLES: Record<string, Shape> = {
   goals: { name: isText, targetCents: isWhole, currentCents: isWhole, reminderTime: orNothing(isTime) },
   budgets: { category: isText, limitCents: isWhole },
   messages: { role: isOneOf('user', 'model'), content: isText, createdAt: isText },
+  categories: { name: isName, type: isOneOf('Necesidad', 'Deseo', 'Deuda'), color: isText },
+  incomes: { title: isText, amountCents: isWhole, source: isText, date: isDate },
 };
 
 /** Verdadero si el perfil y todas sus listas tienen la forma que la app sabe leer. */

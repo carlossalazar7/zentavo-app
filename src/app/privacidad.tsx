@@ -3,10 +3,11 @@ import { CONTACT_URL, privacyPolicy, TERMS, UPDATED, type Section } from '../dom
 import { aiEnabled } from '../services/api';
 import { Button, HeaderTitle, Screen, SectionTitle, T } from '../ui/components';
 import { closeForm } from '../ui/form';
-import { colors } from '../ui/theme';
+import { useColors } from '../ui/ThemeContext';
 
 // Google Play pide que la política de privacidad también se pueda leer dentro de la app.
 export default function Privacy() {
+  const colors = useColors();
   return (
     <Screen header={<HeaderTitle title="Políticas y privacidad" right={<Button label="Cerrar" variant="header" onPress={closeForm} />} />}>
       <SectionTitle title="Política de privacidad" />

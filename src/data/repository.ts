@@ -1,7 +1,7 @@
 // Única puerta a los datos: las pantallas nunca escriben SQL.
 import type { ProfileData } from '../domain/backup';
 import { DEFAULT_PLAN } from '../domain/categories';
-import type { Budget, ChatMessage, Debt, Expense, Goal, Profile } from '../domain/types';
+import type { Budget, ChatMessage, CustomCategory, Debt, Expense, Goal, Income, Profile } from '../domain/types';
 import { migrate, type SqlDb, type SqlValue } from './db';
 
 type Row = Record<string, any>;
@@ -26,6 +26,8 @@ const TABLES = {
   },
   budgets: { id: 'id', profile_id: 'profileId', category: 'category', limit_cents: 'limitCents' },
   messages: { id: 'id', profile_id: 'profileId', role: 'role', content: 'content', created_at: 'createdAt' },
+  categories: { id: 'id', profile_id: 'profileId', name: 'name', type: 'type', color: 'color' },
+  incomes: { id: 'id', profile_id: 'profileId', title: 'title', amount_cents: 'amountCents', source: 'source', date: 'date' },
 } as const;
 
 export interface Entities {
@@ -34,13 +36,17 @@ export interface Entities {
   goals: Goal;
   budgets: Budget;
   messages: ChatMessage;
+  categories: CustomCategory;
+  incomes: Income;
 }
 export type Table = keyof Entities;
 
 const toSql = (value: unknown): SqlValue =>
   typeof value === 'boolean' ? Number(value) : ((value ?? null) as SqlValue);
 
-const ORDER: Partial<Record<Table, string>> = { expenses: 'date DESC, updated_at DESC', messages: 'created_at' };
+const ORDER: Partial<Record<Table, string>> = {
+  expenses: 'date DESC, updated_at DESC', incomes: 'date DESC, updated_at DESC', messages: 'created_at',
+};
 
 export function createRepository(db: SqlDb, newId: () => string) {
   migrate(db);
@@ -138,6 +144,8 @@ export function createRepository(db: SqlDb, newId: () => string) {
       goals: list('goals', profile.id),
       budgets: list('budgets', profile.id),
       messages: list('messages', profile.id),
+      categories: list('categories', profile.id),
+      incomes: list('incomes', profile.id),
     };
   }
 
@@ -145,10 +153,33 @@ export function createRepository(db: SqlDb, newId: () => string) {
     db.withTransactionSync(() => {
       for (const entry of data) {
         saveProfile(entry.profile);
-        for (const table of ['expenses', 'debts', 'goals', 'budgets', 'messages'] as const) {
+        for (const table of Object.keys(TABLES) as Table[]) {
           for (const item of entry[table]) save(table, item);
         }
       }
+    });
+  }
+
+  /** Guarda una categoría propia. Si cambió de nombre, sus gastos y topes pasan al nombre nuevo. */
+  function saveCategory(category: CustomCategory) {
+    db.withTransactionSync(() => {
+      const before = list('categories', category.profileId).find((c) => c.id === category.id);
+      if (before && before.name !== category.name) {
+        for (const table of ['expenses', 'budgets']) {
+          db.runSync(`UPDATE ${table} SET category = ?, updated_at = ? WHERE profile_id = ? AND category = ?`,
+            [category.name, now(), category.profileId, before.name]);
+        }
+      }
+      save('categories', category);
+    });
+  }
+
+  /** Borra una categoría propia y su tope. Los gastos ya anotados conservan el nombre. */
+  function removeCategory(category: CustomCategory) {
+    db.withTransactionSync(() => {
+      db.runSync('UPDATE budgets SET deleted_at = ?, updated_at = ? WHERE profile_id = ? AND category = ?',
+        [now(), now(), category.profileId, category.name]);
+      remove('categories', category.id);
     });
   }
 
@@ -174,7 +205,7 @@ export function createRepository(db: SqlDb, newId: () => string) {
   }
 
   return {
-    save, list, remove, saveProfile, profiles, createProfile, activeProfile,
+    save, list, remove, saveCategory, removeCategory, saveProfile, profiles, createProfile, activeProfile,
     setting, setSetting, exportProfile, importData, clearProfile, deleteProfile, wipeAll, newId,
   };
 }

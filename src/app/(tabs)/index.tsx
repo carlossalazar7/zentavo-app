@@ -7,8 +7,8 @@ import { addDays, needsBackupReminder } from '../../domain/reminders';
 import { exportBackup } from '../../services/backup';
 import { useStore } from '../../state/store';
 import { AddExpenseButton } from '../../ui/AddButton';
-import { Bar, Button, Empty, Row, Screen, SectionTitle, styles, T } from '../../ui/components';
-import { colors } from '../../ui/theme';
+import { Bar, Button, Empty, Row, Screen, SectionTitle, T, useStyles } from '../../ui/components';
+import { useColors } from '../../ui/ThemeContext';
 
 const MESSAGES = {
   'sin-ingreso': 'Anota tu sueldo para saber cuánto puedes gastar.',
@@ -18,50 +18,53 @@ const MESSAGES = {
 };
 
 export default function Home() {
-  const { profile, expenses, debts, goals, repo, change } = useStore();
-  const s = monthSummary(profile, expenses, debts);
+  const { profile, expenses, debts, goals, incomes, repo, change } = useStore();
+  const colors = useColors();
+  const styles = useStyles();
+  const s = monthSummary(profile, expenses, debts, new Date(), incomes);
   const money = (cents: number) => formatMoney(cents, profile.currencySymbol);
   const month = currentMonth();
   const open = debtsOfMonth(debts, month);
+  const calm = s.status === 'bien' || s.status === 'sin-ingreso';
   const period = s.daysLeft === 1 ? 'hoy' : `los ${s.daysLeft} días que quedan`;
 
-  const empty = !profile.salaryCents && expenses.length === 0 && debts.length === 0;
+  const empty = !profile.salaryCents && expenses.length === 0 && debts.length === 0 && incomes.length === 0;
   if (empty && repo.setting('onboarded') !== 'yes') return <Redirect href="/bienvenida" />;
 
   const remindBackup = needsBackupReminder({
     today: todayLocal(),
     lastBackup: repo.setting('last_backup'),
     snoozedUntil: repo.setting('backup_snooze'),
-    records: expenses.length + debts.length + goals.length,
+    records: expenses.length + debts.length + goals.length + incomes.length,
   });
 
   return (
     <Screen
-      footer={<AddExpenseButton />}
+      footer={<AddExpenseButton withIncome />}
       header={
         <>
           <Row>
-            <T w="700" size={22} color={colors.white}>Zentavo</T>
+            <T w="700" size={22} color={colors.onHeader}>Zentavo</T>
             <Button label={profile.name} variant="header" size={14} onPress={() => router.push('/ajustes')} />
           </Row>
-          <T size={19} color={colors.white} style={{ marginTop: 8 }}>Puedes gastar al día</T>
-          <T w="700" size={88} color={colors.white} numberOfLines={1} adjustsFontSizeToFit>{money(s.perDay)}</T>
-          <T size={16} color={colors.white}>
+          <T size={19} color={colors.onHeader} style={{ marginTop: 8 }}>Puedes gastar al día</T>
+          <T w="700" size={88} color={colors.onHeader} numberOfLines={1} adjustsFontSizeToFit>{money(s.perDay)}</T>
+          <T size={16} color={colors.onHeader}>
             {s.available >= 0
               ? `Tienes ${money(s.available)} para ${period}`
               : `Te faltan ${money(-s.available)} este mes`}
           </T>
           <View style={{ marginTop: 16, gap: 12 }}>
             {[
-              { label: 'Mes transcurrido', pct: s.elapsedPct, color: colors.white },
+              { label: 'Mes transcurrido', pct: s.elapsedPct, color: colors.onHeader },
               { label: 'Ingreso usado', pct: s.usedPct, color: colors.lime },
             ].map((item) => (
               <View key={item.label} style={{ gap: 5 }}>
                 <Row>
-                  <T w="500" size={14} color={colors.white}>{item.label}</T>
-                  <T w="500" size={14} color={colors.white}>{item.pct}%</T>
+                  <T w="500" size={14} color={colors.onHeader}>{item.label}</T>
+                  <T w="500" size={14} color={colors.onHeader}>{item.pct}%</T>
                 </Row>
-                <Bar pct={item.pct} color={item.color} track={colors.violetTrack} height={12} />
+                <Bar pct={item.pct} color={item.color} track={colors.headerTrack} height={12} />
               </View>
             ))}
           </View>
@@ -73,10 +76,10 @@ export default function Home() {
         onPress={() => router.push('/ajustes')}
         style={{
           padding: 14, borderRadius: 20,
-          backgroundColor: s.status === 'bien' || s.status === 'sin-ingreso' ? colors.lime : colors.pinkSoft,
+          backgroundColor: calm ? colors.lime : colors.dangerSoft,
         }}
       >
-        <T w="600" size={16}>{MESSAGES[s.status]}</T>
+        <T w="600" size={16} color={calm ? colors.onLime : colors.text}>{MESSAGES[s.status]}</T>
       </Pressable>
 
       {remindBackup ? (
@@ -97,7 +100,7 @@ export default function Home() {
         const due = debt.dueDay ? ` vencen el ${debt.dueDay}` : ' por pagar';
         return (
           <Pressable key={debt.id} onPress={() => router.push('/deudas')}>
-            <Row style={{ padding: 14, borderRadius: 20, backgroundColor: paid ? colors.lavender : colors.pinkSoft }}>
+            <Row style={{ padding: 14, borderRadius: 20, backgroundColor: paid ? colors.surface : colors.dangerSoft }}>
               <View style={{ flex: 1 }}>
                 <T w="600">{debt.name}</T>
                 <T size={13}>

@@ -121,8 +121,8 @@ test('actualiza una base anterior, guarda los campos nuevos y borra un perfil', 
 test('una base con metas sin aviso se actualiza sin perderlas, y el aviso viaja en la copia', () => {
   const db = memoryDb();
   migrate(db);
-  // Se deja la base como en la versión 2, antes de que las metas tuvieran aviso.
-  db.execSync('ALTER TABLE goals DROP COLUMN reminder_time; PRAGMA user_version = 2');
+  // Se deja la base como en la versión 3, antes de que las metas tuvieran aviso.
+  db.execSync('ALTER TABLE goals DROP COLUMN reminder_time; PRAGMA user_version = 3');
   db.runSync("INSERT INTO goals VALUES ('g', 'p', 'Viaje', 50000, 1000, '2026-12-01', NULL)", []);
   const repo = createRepository(db, newId);
   const goal = { id: 'g', profileId: 'p', name: 'Viaje', targetCents: 50000, currentCents: 1000 };

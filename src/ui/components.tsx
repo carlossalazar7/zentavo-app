@@ -1,24 +1,27 @@
 import type { ReactNode } from 'react';
 import {
-  KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
+  KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts, type Weight } from './theme';
+import { fonts, palettes, type Palette, type Weight } from './theme';
+import { useColors } from './ThemeContext';
 
 /** Texto en Fredoka. Con fuentes propias el grosor se elige por familia, no con fontWeight. */
-export function T({ w = '400', size = 15, color = colors.ink, style, ...props }:
+export function T({ w = '400', size = 15, color, style, ...props }:
   Readonly<TextProps & { w?: Weight; size?: number; color?: string }>) {
+  const colors = useColors();
   return (
     <Text
       {...props}
-      style={[{ fontFamily: fonts[w], fontSize: size, color, fontVariant: ['tabular-nums'] }, style as TextStyle]}
+      style={[{ fontFamily: fonts[w], fontSize: size, color: color ?? colors.text, fontVariant: ['tabular-nums'] }, style as TextStyle]}
     />
   );
 }
 
 export function Screen({ header, children, footer }: Readonly<{ header: ReactNode; children: ReactNode; footer?: ReactNode }>) {
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding">
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
@@ -32,13 +35,15 @@ export function Screen({ header, children, footer }: Readonly<{ header: ReactNod
 }
 
 export function Row({ children, style }: Readonly<{ children: ReactNode; style?: StyleProp<ViewStyle> }>) {
+  const styles = useStyles();
   return <View style={[styles.row, style]}>{children}</View>;
 }
 
 export function HeaderTitle({ title, right }: Readonly<{ title: string; right?: ReactNode }>) {
+  const colors = useColors();
   return (
     <Row>
-      <T w="600" size={24} color={colors.white} accessibilityRole="header">{title}</T>
+      <T w="600" size={24} color={colors.onHeader} accessibilityRole="header">{title}</T>
       {right}
     </Row>
   );
@@ -53,17 +58,24 @@ export function SectionTitle({ title, right }: Readonly<{ title: string; right?:
   );
 }
 
-const buttonStyles = {
-  ink: { bg: colors.ink, fg: colors.lime, border: colors.ink },
-  dark: { bg: colors.ink, fg: colors.white, border: colors.ink },
-  violet: { bg: colors.violet, fg: colors.white, border: colors.violet },
-  lime: { bg: colors.lime, fg: colors.ink, border: colors.lime },
-  soft: { bg: colors.lavender, fg: colors.ink, border: colors.lavender },
-  outline: { bg: colors.white, fg: colors.violet, border: colors.violet },
-  header: { bg: colors.violetTrack, fg: colors.white, border: colors.violetTrack },
-  link: { bg: 'transparent', fg: colors.violet, border: 'transparent' },
-  danger: { bg: 'transparent', fg: colors.red, border: 'transparent' },
+const buttonStyles = (c: Palette) => {
+  // En oscuro el botón principal es lima, para que no desaparezca contra el fondo.
+  const dark = c.bg === palettes.dark.bg;
+  const solid = (bg: string, fg: string) => ({ bg, fg, border: bg });
+  return {
+    ink: dark ? solid(c.lime, c.onLime) : solid(c.text, c.lime),
+    dark: dark ? solid(c.headerTrack, c.onHeader) : solid(c.text, c.onHeader),
+    violet: solid(c.accent, c.onAccent),
+    lime: solid(c.lime, c.onLime),
+    soft: solid(c.surface, c.text),
+    outline: { bg: c.bg, fg: c.accent, border: c.accent },
+    header: solid(c.headerTrack, c.onHeader),
+    link: { bg: 'transparent', fg: c.accent, border: 'transparent' },
+    danger: { bg: 'transparent', fg: c.danger, border: 'transparent' },
+  };
 };
+
+export type ButtonVariant = keyof ReturnType<typeof buttonStyles>;
 
 function buttonOpacity(disabled: boolean | undefined, pressed: boolean) {
   if (disabled) return 0.5;
@@ -73,12 +85,13 @@ function buttonOpacity(disabled: boolean | undefined, pressed: boolean) {
 export function Button({ label, onPress, variant = 'ink', disabled, style, size = 15 }: Readonly<{
   label: string;
   onPress: () => void;
-  variant?: keyof typeof buttonStyles;
+  variant?: ButtonVariant;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   size?: number;
 }>) {
-  const v = buttonStyles[variant];
+  const v = buttonStyles(useColors())[variant];
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -96,7 +109,11 @@ export function Button({ label, onPress, variant = 'ink', disabled, style, size 
   );
 }
 
-export function Chip({ label, active, onPress }: Readonly<{ label: string; active: boolean; onPress: () => void }>) {
+export function Chip({ label, active, onPress, dot }: Readonly<{
+  label: string; active: boolean; onPress: () => void; dot?: string;
+}>) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -104,7 +121,8 @@ export function Chip({ label, active, onPress }: Readonly<{ label: string; activ
       onPress={onPress}
       style={[styles.chip, active && { backgroundColor: colors.lime }]}
     >
-      <T w={active ? '600' : '500'} size={14}>{label}</T>
+      {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
+      <T w={active ? '600' : '500'} size={14} color={active ? colors.onLime : colors.text}>{label}</T>
     </Pressable>
   );
 }
@@ -115,6 +133,9 @@ export function Segmented<V extends string>({ options, value, onChange, light }:
   onChange: (value: NoInfer<V>) => void;
   light?: boolean;
 }>) {
+  const colors = useColors();
+  const styles = useStyles();
+  const activeText = light ? colors.text : colors.onAccent;
   return (
     <View style={styles.segmented}>
       {options.map((option) => {
@@ -125,9 +146,9 @@ export function Segmented<V extends string>({ options, value, onChange, light }:
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(option.value)}
-            style={[styles.segment, active && { backgroundColor: light ? colors.white : colors.violet }]}
+            style={[styles.segment, active && { backgroundColor: light ? colors.bg : colors.accent }]}
           >
-            <T w={active ? '600' : '500'} size={14} color={active && !light ? colors.white : colors.ink}>
+            <T w={active ? '600' : '500'} size={14} color={active ? activeText : colors.text}>
               {option.label}
             </T>
           </Pressable>
@@ -137,17 +158,20 @@ export function Segmented<V extends string>({ options, value, onChange, light }:
   );
 }
 
-export function Bar({ pct, color = colors.violet, track = colors.lavender, height = 10 }:
+export function Bar({ pct, color, track, height = 10 }:
   Readonly<{ pct: number; color?: string; track?: string; height?: number }>) {
+  const colors = useColors();
   const width = `${Math.max(0, Math.min(100, pct))}%` as const;
   return (
-    <View style={{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }}>
-      <View style={{ width, height, borderRadius: height / 2, backgroundColor: color }} />
+    <View style={{ height, borderRadius: height / 2, backgroundColor: track ?? colors.surface, overflow: 'hidden' }}>
+      <View style={{ width, height, borderRadius: height / 2, backgroundColor: color ?? colors.accent }} />
     </View>
   );
 }
 
 export function Field({ label, style, ...props }: Readonly<TextInputProps & { label?: string }>) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={{ gap: 6 }}>
       {label ? <T w="500">{label}</T> : null}
@@ -161,33 +185,20 @@ export function Field({ label, style, ...props }: Readonly<TextInputProps & { la
   );
 }
 
-export function Toggle({ label, help, value, onChange }: Readonly<{
-  label: string; help: string; value: boolean; onChange: (value: boolean) => void;
-}>) {
-  return (
-    <Row>
-      <View style={{ flex: 1 }}>
-        <T w="500">{label}</T>
-        <T size={13} color={colors.muted}>{help}</T>
-      </View>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.violet }} thumbColor={colors.white} />
-    </Row>
-  );
-}
-
 export function Empty({ text }: Readonly<{ text: string }>) {
+  const colors = useColors();
   return (
-    <View style={{ padding: 16, borderRadius: 20, backgroundColor: colors.lavender }}>
+    <View style={{ padding: 16, borderRadius: 20, backgroundColor: colors.surface }}>
       <T color={colors.muted}>{text}</T>
     </View>
   );
 }
 
-export const styles = StyleSheet.create({
-  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.violet, pointerEvents: 'none' },
-  screen: { flex: 1, backgroundColor: colors.white },
+const makeStyles = (colors: Palette) => StyleSheet.create({
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.header, pointerEvents: 'none' },
+  screen: { flex: 1, backgroundColor: colors.bg },
   header: {
-    backgroundColor: colors.violet, paddingHorizontal: 24, paddingBottom: 24,
+    backgroundColor: colors.header, paddingHorizontal: 24, paddingBottom: 24,
     borderBottomLeftRadius: 36, borderBottomRightRadius: 36, gap: 6,
   },
   body: { paddingHorizontal: 20, paddingTop: 16, gap: 16 },
@@ -197,18 +208,23 @@ export const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   chip: {
-    minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.lavender,
-    alignItems: 'center', justifyContent: 'center',
+    minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.surface,
+    flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center',
   },
-  segmented: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 26, backgroundColor: colors.lavender },
+  segmented: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 26, backgroundColor: colors.surface },
+  dot: { width: 12, height: 12, borderRadius: 6 },
   segment: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   input: {
     minHeight: 48, borderWidth: 2, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 14,
-    fontFamily: fonts['400'], fontSize: 16, color: colors.ink,
+    fontFamily: fonts['400'], fontSize: 16, color: colors.text,
   },
-  card: { padding: 14, borderRadius: 24, backgroundColor: colors.lavender, gap: 8 },
+  card: { padding: 14, borderRadius: 24, backgroundColor: colors.surface, gap: 8 },
   listRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10,
-    paddingVertical: 10, paddingHorizontal: 4, borderBottomWidth: 2, borderBottomColor: colors.lavender,
+    paddingVertical: 10, paddingHorizontal: 4, borderBottomWidth: 2, borderBottomColor: colors.surface,
   },
 });
+
+const sheets = { light: makeStyles(palettes.light), dark: makeStyles(palettes.dark) };
+
+export const useStyles = () => (useColors() === palettes.dark ? sheets.dark : sheets.light);

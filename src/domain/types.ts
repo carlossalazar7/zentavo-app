@@ -83,6 +83,27 @@ export interface Budget {
   limitCents: number;
 }
 
+/** Categoría creada por la persona; se suma a las que trae la app. */
+export interface CustomCategory {
+  id: string;
+  profileId: string;
+  name: string;
+  type: ExpenseType;
+  color: string;
+}
+
+export type IncomeSource = 'Remesa' | 'Trabajo extra' | 'Venta' | 'Regalo' | 'Otro';
+
+/** Dinero que entra una sola vez, además del sueldo. */
+export interface Income {
+  id: string;
+  profileId: string;
+  title: string;
+  amountCents: number;
+  source: IncomeSource;
+  date: string; // YYYY-MM-DD local
+}
+
 export interface ChatMessage {
   id: string;
   profileId: string;

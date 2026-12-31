@@ -10,10 +10,12 @@ import { aiEnabled } from '../../services/api';
 import { shareText } from '../../services/files';
 import { useStore } from '../../state/store';
 import { AddExpenseButton } from '../../ui/AddButton';
-import { Bar, Button, Chip, Empty, Field, Row, Screen, SectionTitle, styles, T } from '../../ui/components';
-import { colors } from '../../ui/theme';
+import { Bar, Button, Chip, Empty, Field, Row, Screen, SectionTitle, T, useStyles } from '../../ui/components';
+import { MonthSummary, MonthTotal } from '../../ui/Summary';
+import { useColors } from '../../ui/ThemeContext';
 
 type Filter = 'todos' | 'cuotas' | 'recurrentes';
+type ViewMode = 'lista' | 'resumen';
 
 export default function Expenses() {
   const { profile, expenses, budgets } = useStore();
@@ -21,6 +23,9 @@ export default function Expenses() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('todos');
   const [showAll, setShowAll] = useState(false);
+  const [view, setView] = useState<ViewMode>('lista');
+  const colors = useColors();
+  const styles = useStyles();
   const money = (cents: number) => formatMoney(cents, profile.currencySymbol);
 
   const inMonth = expensesForMonth(expenses, month).sort((a, b) => b.date.localeCompare(a.date));
@@ -42,18 +47,25 @@ export default function Expenses() {
       header={
         <>
           <Row>
-            <T w="600" size={24} color={colors.white}>Gastos</T>
-            <Row>
-              <Button label="‹" variant="header" onPress={() => setMonth(shiftMonth(month, -1))} />
-              <T w="600" color={colors.white}>{monthName(month)} {month.slice(0, 4)}</T>
-              <Button label="›" variant="header" disabled={month >= currentMonth()} onPress={() => setMonth(shiftMonth(month, 1))} />
-            </Row>
+            <T w="600" size={24} color={colors.onHeader} accessibilityRole="header">Gastos</T>
+            <ViewSwitch value={view} onChange={setView} />
           </Row>
-          <T w="700" size={56} color={colors.white}>{money(totalExpenses(inMonth.filter((e) => e.type !== 'Deuda')))}</T>
-          <T color={colors.white}>Sin contar las cuotas de deudas</T>
+          <Row>
+            <Button label="‹" variant="header" onPress={() => setMonth(shiftMonth(month, -1))} />
+            <T w="600" color={colors.onHeader}>{monthName(month)} {month.slice(0, 4)}</T>
+            <Button label="›" variant="header" disabled={month >= currentMonth()} onPress={() => setMonth(shiftMonth(month, 1))} />
+          </Row>
+          {view === 'lista' ? (
+            <>
+              <T w="700" size={56} color={colors.onHeader}>{money(totalExpenses(inMonth.filter((e) => e.type !== 'Deuda')))}</T>
+              <T color={colors.onHeader}>Sin contar las cuotas de deudas</T>
+            </>
+          ) : <MonthTotal month={month} />}
         </>
       }
     >
+      {view === 'resumen' ? <MonthSummary month={month} /> : (
+        <>
       {aiEnabled ? (
         <View style={styles.card}>
           <T w="600" size={17}>Anota más rápido</T>
@@ -70,11 +82,11 @@ export default function Expenses() {
         <View key={b.id} style={{ gap: 4 }}>
           <Row>
             <T>{shortName(b.category)}</T>
-            <T w={b.warning ? '600' : '400'} color={b.warning ? colors.red : colors.ink}>
+            <T w={b.warning ? '600' : '400'} color={b.warning ? colors.danger : colors.text}>
               {money(b.spent)} de {money(b.limitCents)}
             </T>
           </Row>
-          <Bar pct={b.pct} color={b.warning ? colors.pink : colors.violet} />
+          <Bar pct={b.pct} color={b.warning ? colors.pink : colors.accent} />
         </View>
       ))}
 
@@ -106,6 +118,33 @@ export default function Expenses() {
         {visible.length > 8 ? <Button label={showAll ? 'Ver menos' : 'Ver todos'} variant="link" onPress={() => setShowAll(!showAll)} /> : null}
         <Button label="Compartir CSV" variant="link" disabled={visible.length === 0} onPress={download} />
       </Row>
+        </>
+      )}
     </Screen>
+  );
+}
+
+function ViewSwitch({ value, onChange }: Readonly<{ value: ViewMode; onChange: (value: ViewMode) => void }>) {
+  const colors = useColors();
+  return (
+    <View style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 26, backgroundColor: colors.headerTrack }}>
+      {([['lista', 'Lista'], ['resumen', 'Resumen']] as const).map(([option, label]) => {
+        const active = option === value;
+        return (
+          <Pressable
+            key={option}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            onPress={() => onChange(option)}
+            style={{
+              minHeight: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center',
+              backgroundColor: active ? colors.lime : 'transparent',
+            }}
+          >
+            <T w={active ? '600' : '500'} size={14} color={active ? colors.onLime : colors.onHeader}>{label}</T>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }

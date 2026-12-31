@@ -2,11 +2,12 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { parseMoney } from '../domain/money';
-import { GOAL_REMINDER_TIMES } from '../domain/reminders';
+import { GOAL_REMINDER_TIMES, savedTimeLabel } from '../domain/reminders';
 import { useStore } from '../state/store';
 import { askForReminders } from '../ui/askForReminders';
-import { Button, Chip, Field, HeaderTitle, Screen, Toggle } from '../ui/components';
+import { Button, Chip, Field, HeaderTitle, Screen } from '../ui/components';
 import { closeForm } from '../ui/form';
+import { Toggle } from '../ui/Toggle';
 
 export default function GoalForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -46,7 +47,7 @@ export default function GoalForm() {
       {reminderTime ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {GOAL_REMINDER_TIMES.map((time) => (
-            <Chip key={time} label={time} active={time === reminderTime} onPress={() => setReminderTime(time)} />
+            <Chip key={time} label={savedTimeLabel(time)} active={time === reminderTime} onPress={() => setReminderTime(time)} />
           ))}
         </View>
       ) : null}

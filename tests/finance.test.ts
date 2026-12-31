@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { expensesForMonth, isValidDate, monthGrid, monthWeeks, occurrence, retireOlder, shiftMonth, todayLocal } from '../src/domain/dates';
-import { goalReminders, needsBackupReminder, paymentReminders } from '../src/domain/reminders';
+import { goalReminders, savedTimeLabel, needsBackupReminder, paymentReminders } from '../src/domain/reminders';
 import { debtMetrics, monthSummary, simulateStrategy, orderDebts, amortizationSchedule, upcomingPayments, planAllocation, togglePaid } from '../src/domain/finance';
 import { formatMoney, parseMoney } from '../src/domain/money';
 import { changesForDelete, changesForSave } from '../src/domain/series';
@@ -165,6 +165,7 @@ test('calendario y avisos', () => {
 test('una meta avisa cada día a su hora hasta que se cumple', () => {
   const goal = { id: 'g', profileId: 'p', name: 'Viaje', targetCents: 50000, currentCents: 1000, reminderTime: '07:30' };
   assert.deepEqual(goalReminders([goal]), [{ name: 'Viaje', hour: 7, minute: 30 }]);
+  assert.equal(savedTimeLabel('07:30'), '7:30 a. m.');
   assert.deepEqual(goalReminders([{ ...goal, reminderTime: null }, { ...goal, currentCents: 50000 }]), []);
 });
 

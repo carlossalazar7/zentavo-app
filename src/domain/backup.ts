@@ -2,7 +2,7 @@ import { isValidEntry } from './backupCheck';
 import { DEFAULT_PLAN, matchCategory, PAYMENT_METHODS } from './categories';
 import { isValidDate, todayLocal } from './dates';
 import { toCents } from './money';
-import type { Budget, ChatMessage, Debt, Expense, Goal, Plan, Profile } from './types';
+import type { Budget, ChatMessage, CustomCategory, Debt, Expense, Goal, Income, Plan, Profile } from './types';
 
 export interface ProfileData {
   profile: Profile;
@@ -11,6 +11,8 @@ export interface ProfileData {
   goals: Goal[];
   budgets: Budget[];
   messages: ChatMessage[];
+  categories: CustomCategory[];
+  incomes: Income[];
 }
 
 export interface Backup {
@@ -116,7 +118,7 @@ function fromWebProfile(raw: Raw, newId: () => string): ProfileData {
     limitCents: toCents(b.monthlyLimit),
   }));
 
-  return { profile, expenses, debts, goals, budgets, messages: [] };
+  return { profile, expenses, debts, goals, budgets, messages: [], categories: [], incomes: [] };
 }
 
 /** Lee un respaldo de esta app (3.0) o de la versión web (2.0). Lanza un Error con un mensaje claro. */
@@ -142,6 +144,8 @@ export function parseBackup(json: string, newId: () => string): ProfileData[] {
         goals: renew(entry.goals),
         budgets: renew(entry.budgets),
         messages: renew(entry.messages),
+        categories: renew(entry.categories),
+        incomes: renew(entry.incomes),
       } as unknown as ProfileData;
     });
   }

@@ -4,13 +4,15 @@ import { currentMonth, monthName, shiftMonth } from '../domain/dates';
 import { amortizationSchedule } from '../domain/finance';
 import { formatMoney } from '../domain/money';
 import { useStore } from '../state/store';
-import { Button, Empty, HeaderTitle, Screen, styles, T } from '../ui/components';
+import { Button, Empty, HeaderTitle, Screen, T, useStyles } from '../ui/components';
 import { closeForm } from '../ui/form';
-import { colors } from '../ui/theme';
+import { useColors } from '../ui/ThemeContext';
 
 export default function Schedule() {
   const { id, extra } = useLocalSearchParams<{ id: string; extra?: string }>();
   const { profile, debts } = useStore();
+  const colors = useColors();
+  const styles = useStyles();
   const debt = debts.find((d) => d.id === id);
   const money = (cents: number) => formatMoney(cents, profile.currencySymbol);
   const result = debt ? amortizationSchedule(debt, Number(extra) || 0) : null;
@@ -21,7 +23,7 @@ export default function Schedule() {
         <>
           <HeaderTitle title={debt?.name ?? 'Deuda'} right={<Button label="Cerrar" variant="header" onPress={closeForm} />} />
           {result && !result.neverPaysOff ? (
-            <T color={colors.white}>{result.rows.length} meses, {money(result.interestCents)} de interés</T>
+            <T color={colors.onHeader}>{result.rows.length} meses, {money(result.interestCents)} de interés</T>
           ) : null}
         </>
       }

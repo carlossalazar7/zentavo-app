@@ -6,7 +6,7 @@ import { createRepository, type Repository } from '../data/repository';
 
 let repository: Repository | null = null;
 
-function getRepository(): Repository {
+export function getRepository(): Repository {
   if (!repository) {
     const native = openDatabaseSync('zentavo.db');
     const db: SqlDb = {

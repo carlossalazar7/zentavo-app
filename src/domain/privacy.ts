@@ -22,7 +22,7 @@ export function privacyPolicy(ai = false): Section[] {
     {
       title: 'Qué datos maneja la app',
       paragraphs: [
-        'Los que tú escribes o importas: nombres de perfiles, ingresos, gastos, deudas, metas de ahorro, topes y notas. Se guardan en una base de datos dentro de tu teléfono. No necesitas crear una cuenta.',
+        'Los que tú escribes o importas: nombres de perfiles, ingresos, gastos, categorías, deudas, metas de ahorro, topes y notas. Se guardan en una base de datos dentro de tu teléfono. No necesitas crear una cuenta.',
       ],
     },
     {
@@ -55,7 +55,8 @@ export function privacyPolicy(ai = false): Section[] {
         ai
           ? 'La cámara se pide solo si eliges leer un ticket. Para importar un respaldo se abre el selector de archivos y la app lee únicamente el archivo que elijas.'
           : 'La app no pide cámara, micrófono, ubicación ni contactos. Para importar un respaldo se abre el selector de archivos y la app lee únicamente el archivo que elijas.',
-        'Si activas los avisos de pago o de ahorro, la app pide permiso para mostrar notificaciones. Se programan en tu teléfono, sin pasar por ningún servidor, y muestran el nombre de la deuda o de la meta.',
+        'Si activas los avisos de pago, el recordatorio diario o el de una meta de ahorro, la app pide permiso para mostrar notificaciones. Se programan en tu teléfono, sin pasar por ningún servidor. Los avisos de pago muestran el nombre de la deuda, y los de ahorro, el de la meta.',
+        'Si pones el widget de Zentavo en tu pantalla de inicio, muestra cuánto puedes gastar hoy a quien vea tu pantalla. Con el bloqueo de la app activado, el monto se oculta.',
       ],
     },
     {
