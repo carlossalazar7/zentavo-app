@@ -11,6 +11,7 @@ const isWhole: Check = (v) => Number.isInteger(v); // los montos van en centavos
 const isNumber: Check = (v) => Number.isFinite(v);
 const isFlag: Check = (v) => typeof v === 'boolean';
 const isDate: Check = (v) => typeof v === 'string' && isValidDate(v);
+const isTime: Check = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const isOneOf = (...allowed: string[]): Check => (v) => allowed.includes(v as string);
 /** Campos que pueden venir vacíos o no existir en copias de versiones anteriores. */
 const orNothing = (check: Check): Check => (v) => v === null || v === undefined || check(v);
@@ -43,7 +44,7 @@ const TABLES: Record<string, Shape> = {
     annualRate: isNumber, dueDay: orNothing(isNumber), category: isText, paidMonth: orNothing(isText),
     paidCents: orNothing(isWhole), notes: isText,
   },
-  goals: { name: isText, targetCents: isWhole, currentCents: isWhole },
+  goals: { name: isText, targetCents: isWhole, currentCents: isWhole, reminderTime: orNothing(isTime) },
   budgets: { category: isText, limitCents: isWhole },
   messages: { role: isOneOf('user', 'model'), content: isText, createdAt: isText },
   categories: { name: isName, type: isOneOf('Necesidad', 'Deseo', 'Deuda'), color: isText },

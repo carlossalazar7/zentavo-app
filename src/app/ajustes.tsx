@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { CURRENCIES } from '../domain/categories';
-import { parseMoney } from '../domain/money';
+import { amountFromCents, parseMoney } from '../domain/money';
 import type { PayFrequency, Profile } from '../domain/types';
 import { exportBackup, importBackup } from '../services/backup';
 import { authenticate, canLock } from '../services/lock';
@@ -12,6 +12,7 @@ import { closeForm } from '../ui/form';
 import { themePreference } from '../ui/theme';
 import { useColors } from '../ui/ThemeContext';
 import { Toggle } from '../ui/Toggle';
+import { MoneyField } from '../ui/MoneyField';
 
 export default function Settings() {
   const { profile, profiles, change, repo } = useStore();
@@ -114,8 +115,8 @@ function ProfileName({ profile, onRename, onDelete }: Readonly<{
 }
 
 function Income({ profile, onSave }: Readonly<{ profile: Profile; onSave: (profile: Profile) => void }>) {
-  const [salary, setSalary] = useState(profile.salaryCents ? String(profile.salaryCents / 100) : '');
-  const [extra, setExtra] = useState(profile.extraIncomeCents ? String(profile.extraIncomeCents / 100) : '');
+  const [salary, setSalary] = useState(profile.salaryCents ? amountFromCents(profile.salaryCents) : '');
+  const [extra, setExtra] = useState(profile.extraIncomeCents ? amountFromCents(profile.extraIncomeCents) : '');
   const [frequency, setFrequency] = useState<PayFrequency>(profile.payFrequency);
   const [currency, setCurrency] = useState(profile.currency);
 
@@ -131,8 +132,8 @@ function Income({ profile, onSave }: Readonly<{ profile: Profile; onSave: (profi
   return (
     <>
       <SectionTitle title="Ingresos" />
-      <Field label="Sueldo neto al mes" value={salary} onChangeText={setSalary} keyboardType="decimal-pad" />
-      <Field label="Ingresos extra al mes" value={extra} onChangeText={setExtra} keyboardType="decimal-pad" />
+      <MoneyField label="Sueldo neto al mes" value={salary} onChangeText={setSalary} symbol={CURRENCIES.find((c) => c.code === currency)?.symbol} />
+      <MoneyField label="Ingresos extra al mes" value={extra} onChangeText={setExtra} symbol={CURRENCIES.find((c) => c.code === currency)?.symbol} />
       <T w="500">Te pagan</T>
       <Segmented
         value={frequency} onChange={setFrequency}

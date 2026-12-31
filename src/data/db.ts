@@ -62,6 +62,9 @@ const MIGRATIONS: string[] = [
     source TEXT NOT NULL, date TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
   );
   `,
+  `
+  ALTER TABLE goals ADD COLUMN reminder_time TEXT;
+  `,
 ];
 
 export function migrate(db: SqlDb): void {

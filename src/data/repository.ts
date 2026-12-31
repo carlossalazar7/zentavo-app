@@ -20,7 +20,10 @@ const TABLES = {
     annual_rate: 'annualRate', due_day: 'dueDay', category: 'category', paid_month: 'paidMonth', notes: 'notes',
     paid_cents: 'paidCents',
   },
-  goals: { id: 'id', profile_id: 'profileId', name: 'name', target_cents: 'targetCents', current_cents: 'currentCents' },
+  goals: {
+    id: 'id', profile_id: 'profileId', name: 'name', target_cents: 'targetCents', current_cents: 'currentCents',
+    reminder_time: 'reminderTime',
+  },
   budgets: { id: 'id', profile_id: 'profileId', category: 'category', limit_cents: 'limitCents' },
   messages: { id: 'id', profile_id: 'profileId', role: 'role', content: 'content', created_at: 'createdAt' },
   categories: { id: 'id', profile_id: 'profileId', name: 'name', type: 'type', color: 'color' },

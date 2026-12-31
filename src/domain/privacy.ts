@@ -55,7 +55,7 @@ export function privacyPolicy(ai = false): Section[] {
         ai
           ? 'La cámara se pide solo si eliges leer un ticket. Para importar un respaldo se abre el selector de archivos y la app lee únicamente el archivo que elijas.'
           : 'La app no pide cámara, micrófono, ubicación ni contactos. Para importar un respaldo se abre el selector de archivos y la app lee únicamente el archivo que elijas.',
-        'Si activas los avisos de pago o el recordatorio diario, la app pide permiso para mostrar notificaciones. Se programan en tu teléfono, sin pasar por ningún servidor. Los avisos de pago muestran el nombre de la deuda.',
+        'Si activas los avisos de pago, el recordatorio diario o el de una meta de ahorro, la app pide permiso para mostrar notificaciones. Se programan en tu teléfono, sin pasar por ningún servidor. Los avisos de pago muestran el nombre de la deuda, y los de ahorro, el de la meta.',
         'Si pones el widget de Zentavo en tu pantalla de inicio, muestra cuánto puedes gastar hoy a quien vea tu pantalla. Con el bloqueo de la app activado, el monto se oculta.',
       ],
     },

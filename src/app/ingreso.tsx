@@ -3,13 +3,14 @@ import { Alert, Pressable, View } from 'react-native';
 import { INCOME_SOURCES } from '../domain/categories';
 import { currentMonth, monthName, shortDate, todayLocal } from '../domain/dates';
 import { incomesOfMonth } from '../domain/finance';
-import { formatMoney, parseMoney } from '../domain/money';
+import { amountFromCents, formatMoney, parseMoney } from '../domain/money';
 import type { Income, IncomeSource } from '../domain/types';
 import { useStore } from '../state/store';
 import { Button, Chip, Empty, Field, HeaderTitle, Row, Screen, SectionTitle, T, useStyles } from '../ui/components';
 import { DateField } from '../ui/DateField';
 import { closeForm } from '../ui/form';
 import { useColors } from '../ui/ThemeContext';
+import { MoneyField } from '../ui/MoneyField';
 
 export default function IncomeScreen() {
   const { profile, incomes, change } = useStore();
@@ -28,7 +29,7 @@ export default function IncomeScreen() {
 
   function load(income: Income | null) {
     setEditing(income);
-    setAmount(income ? String(income.amountCents / 100) : '');
+    setAmount(income ? amountFromCents(income.amountCents) : '');
     setSource(income?.source ?? 'Remesa');
     setTitle(income && income.title !== income.source ? income.title : '');
     setDate(income?.date ?? todayLocal());
@@ -56,10 +57,7 @@ export default function IncomeScreen() {
 
   return (
     <Screen header={<HeaderTitle title={editing ? 'Editar ingreso' : 'Anotar ingreso'} right={<Button label="Cerrar" variant="header" onPress={closeForm} />} />}>
-      <Field
-        label="Monto" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00"
-        style={{ height: 84, borderWidth: 0, textAlign: 'center', fontSize: 56, fontFamily: 'Fredoka_700Bold' }}
-      />
+      <MoneyField large label="Monto" value={amount} onChangeText={setAmount} />
       <View style={{ gap: 6 }}>
         <T w="500">¿De dónde vino?</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

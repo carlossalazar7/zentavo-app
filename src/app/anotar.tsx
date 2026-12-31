@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Alert, Switch, View } from 'react-native';
 import { allCategories, CATEGORIES, PAYMENT_METHODS, shortName, type Category } from '../domain/categories';
 import { currentMonth, monthName, occurrence, repeats, todayLocal } from '../domain/dates';
-import { parseMoney } from '../domain/money';
+import { amountFromCents, parseMoney, typeAmount, typeWhole } from '../domain/money';
 import { changesForDelete, changesForSave, startedEarlier } from '../domain/series';
 import type { Expense, ExpenseType, PaymentMethod } from '../domain/types';
 import { aiEnabled } from '../services/api';
@@ -13,6 +13,7 @@ import { AiEntry, type Draft } from '../ui/AiEntry';
 import { Button, Chip, Field, HeaderTitle, Row, Screen, Segmented, T } from '../ui/components';
 import { DateField } from '../ui/DateField';
 import { useColors } from '../ui/ThemeContext';
+import { MoneyField } from '../ui/MoneyField';
 
 type Mode = 'mano' | 'ia' | 'ticket';
 
@@ -25,7 +26,7 @@ function initialValues(editing: Expense | undefined) {
     };
   }
   return {
-    amount: String(editing.amountCents / 100), title: editing.title, category: editing.category, type: editing.type,
+    amount: amountFromCents(editing.amountCents), title: editing.title, category: editing.category, type: editing.type,
     date: editing.date, method: editing.paymentMethod, recurring: editing.isRecurring,
     installments: editing.totalInstallments ? String(editing.totalInstallments) : '',
     inParts: Boolean(editing.totalInstallments), notes: editing.notes,
@@ -72,7 +73,7 @@ export default function AddExpense() {
   const [notes, setNotes] = useState(initial.notes);
 
   function fill(draft: Draft) {
-    setAmount(draft.amount);
+    setAmount(typeAmount('', draft.amount));
     setTitle(draft.title);
     setCategory(draft.category);
     setType(draft.type);
@@ -132,10 +133,7 @@ export default function AddExpense() {
 
       {mode === 'mano' ? (
         <>
-          <Field
-            label="Monto" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00"
-            style={{ height: 84, borderWidth: 0, textAlign: 'center', fontSize: 56, fontFamily: 'Fredoka_700Bold' }}
-          />
+          <MoneyField large label="Monto" value={amount} onChangeText={setAmount} />
           <Field label="¿En qué gastaste?" value={title} onChangeText={setTitle} />
 
           <CategoryPicker value={category} onChange={(c) => { setCategory(c.name); setType(c.type); }} />
@@ -217,7 +215,7 @@ function RepeatFields({ inParts, onInParts, installments, onInstallments, recurr
         <Switch value={inParts} onValueChange={onInParts} trackColor={{ true: colors.accent }} thumbColor={colors.onHeader} />
       </Row>
       {inParts ? (
-        <Field label="¿En cuántas cuotas? El monto es el de cada una" value={installments} onChangeText={onInstallments} keyboardType="number-pad" />
+        <Field label="¿En cuántas cuotas? El monto es el de cada una" value={installments} onChangeText={(text) => onInstallments(typeWhole(installments, text, 360))} keyboardType="number-pad" />
       ) : (
         <Row>
           <T w="500">Se repite cada mes</T>

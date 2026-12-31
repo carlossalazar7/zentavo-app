@@ -57,7 +57,7 @@ export default function Expenses() {
           </Row>
           {view === 'lista' ? (
             <>
-              <T w="700" size={56} color={colors.onHeader}>{money(totalExpenses(inMonth.filter((e) => e.type !== 'Deuda')))}</T>
+              <T w="700" size={56} color={colors.onHeader} numberOfLines={1} adjustsFontSizeToFit>{money(totalExpenses(inMonth.filter((e) => e.type !== 'Deuda')))}</T>
               <T color={colors.onHeader}>Sin contar las cuotas de deudas</T>
             </>
           ) : <MonthTotal month={month} />}

@@ -72,6 +72,8 @@ export interface Goal {
   name: string;
   targetCents: number;
   currentCents: number;
+  /** Hora local (HH:MM) del aviso diario; vacío si no lleva aviso. */
+  reminderTime?: string | null;
 }
 
 export interface Budget {

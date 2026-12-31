@@ -1,10 +1,11 @@
 // Avisos: son notificaciones locales, programadas en el propio teléfono. No hay servidor.
 import * as Notifications from 'expo-notifications';
 import type { Repository } from '../data/repository';
-import { dailyReminders, paymentReminders } from '../domain/reminders';
+import { dailyReminders, goalReminders, paymentReminders, type GoalReminder } from '../domain/reminders';
 
 const CHANNEL = 'pagos';
 const DAILY_CHANNEL = 'diario';
+const GOALS_CHANNEL = 'ahorro';
 
 export const DAILY_TEXT = { title: '¿Qué gastaste hoy?', body: 'Anótalo en un momento antes de que se te olvide.' };
 
@@ -20,6 +21,9 @@ async function prepareChannels() {
   });
   await Notifications.setNotificationChannelAsync(DAILY_CHANNEL, {
     name: 'Recordatorio diario', importance: Notifications.AndroidImportance.DEFAULT,
+  });
+  await Notifications.setNotificationChannelAsync(GOALS_CHANNEL, {
+    name: 'Metas de ahorro', importance: Notifications.AndroidImportance.DEFAULT,
   });
 }
 
@@ -71,6 +75,15 @@ async function scheduleDaily(repo: Repository) {
   }
 }
 
+async function scheduleGoals(reminders: GoalReminder[]) {
+  for (const { name, hour, minute } of reminders) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: '¿Apartaste algo hoy?', body: `Tu meta: ${name}` },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: GOALS_CHANNEL },
+    });
+  }
+}
+
 let queue: Promise<void> = Promise.resolve();
 
 /** Vuelve a programar todos los avisos a partir de lo guardado, de todos los perfiles. */
@@ -80,10 +93,13 @@ export function syncReminders(repo: Repository): Promise<void> {
       await Notifications.cancelAllScheduledNotificationsAsync();
       const payments = repo.setting('reminders') === 'on';
       const daily = repo.setting('daily') === 'on';
-      if (!payments && !daily) return;
+      // Cada meta tiene su propio interruptor, aparte de los de la pantalla de avisos.
+      const goals = goalReminders(repo.profiles().flatMap((p) => repo.list('goals', p.id)));
+      if (!payments && !daily && !goals.length) return;
       await prepareChannels();
       if (payments) await schedulePayments(repo);
       if (daily) await scheduleDaily(repo);
+      await scheduleGoals(goals);
     })
     .catch((error) => console.warn('No se pudieron programar los avisos', error));
   return queue;

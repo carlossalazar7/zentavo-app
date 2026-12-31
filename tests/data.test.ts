@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import type { SqlDb } from '../src/data/db';
+import { migrate, type SqlDb } from '../src/data/db';
 import { createRepository } from '../src/data/repository';
 import { createBackup, parseBackup } from '../src/domain/backup';
 
@@ -90,6 +90,7 @@ test('rechaza una copia dañada sin importar nada', () => {
     { ...good!, expenses: [{ ...expense, date: 'ayer' }] },
     { ...good!, expenses: 'ninguno' },
     { ...good!, debts: [null] },
+    { ...good!, goals: [{ ...good!.goals[0]!, reminderTime: '25:00' }] },
     { ...good!, profile: { ...good!.profile, plan: undefined } },
   ];
   for (const entry of damaged) assert.throws(() => parseBackup(file(entry), newId), /dañada/);
@@ -115,4 +116,20 @@ test('actualiza una base anterior, guarda los campos nuevos y borra un perfil', 
   repo.deleteProfile(first.id); // el último no se borra
   assert.equal(repo.profiles().length, 1);
   createRepository(db, newId); // volver a abrir no repite las migraciones
+});
+
+test('una base con metas sin aviso se actualiza sin perderlas, y el aviso viaja en la copia', () => {
+  const db = memoryDb();
+  migrate(db);
+  // Se deja la base como en la versión 3, antes de que las metas tuvieran aviso.
+  db.execSync('ALTER TABLE goals DROP COLUMN reminder_time; PRAGMA user_version = 3');
+  db.runSync("INSERT INTO goals VALUES ('g', 'p', 'Viaje', 50000, 1000, '2026-12-01', NULL)", []);
+  const repo = createRepository(db, newId);
+  const goal = { id: 'g', profileId: 'p', name: 'Viaje', targetCents: 50000, currentCents: 1000 };
+  assert.deepEqual(repo.list('goals', 'p'), [{ ...goal, reminderTime: null }]);
+
+  const profile = repo.activeProfile();
+  repo.save('goals', { ...goal, profileId: profile.id, reminderTime: '20:00' });
+  const [copy] = parseBackup(JSON.stringify(createBackup([repo.exportProfile(profile)])), newId);
+  assert.equal(copy!.goals[0]!.reminderTime, '20:00');
 });

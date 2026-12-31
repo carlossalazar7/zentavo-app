@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { timeLabel } from '../domain/reminders';
-import { allowReminders, DAILY_TEXT, dailySettings } from '../services/reminders';
+import { DAILY_TEXT, dailySettings } from '../services/reminders';
 import { useStore } from '../state/store';
+import { askForReminders } from '../ui/askForReminders';
 import { Button, Chip, HeaderTitle, Row, Screen, SectionTitle, T, useStyles } from '../ui/components';
 import { closeForm } from '../ui/form';
 import { useColors } from '../ui/ThemeContext';
@@ -26,9 +27,7 @@ export default function Notices() {
 
   /** Encender un aviso pide permiso de notificaciones la primera vez. */
   async function turn(key: string, on: boolean) {
-    if (on && !(await allowReminders())) {
-      return Alert.alert('Faltan las notificaciones', 'Activa las notificaciones de Zentavo en los ajustes del teléfono.');
-    }
+    if (on && !(await askForReminders())) return;
     set(key, on ? 'on' : 'off');
   }
 

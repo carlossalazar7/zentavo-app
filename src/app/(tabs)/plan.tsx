@@ -5,6 +5,7 @@ import { PLANS } from '../../domain/categories';
 import { currentMonth, expensesForMonth, todayLocal } from '../../domain/dates';
 import { detectLeaks, planAllocation } from '../../domain/finance';
 import { formatMoney, fromCents } from '../../domain/money';
+import { activeReminder, savedTimeLabel } from '../../domain/reminders';
 import { aiEnabled, askAi } from '../../services/api';
 import { useStore } from '../../state/store';
 import { Bar, Button, Chip, Empty, HeaderTitle, Row, Screen, SectionTitle, Segmented, T, useStyles } from '../../ui/components';
@@ -33,7 +34,7 @@ export default function PlanScreen() {
       header={
         <>
           <HeaderTitle title="Tu plan" />
-          <T w="700" size={56} color={colors.onHeader}>
+          <T w="700" size={56} color={colors.onHeader} numberOfLines={1} adjustsFontSizeToFit>
             {formatMoney(view === 'repartir' ? allocation.income : saving, profile.currencySymbol)}
           </T>
           <T color={colors.onHeader}>{view === 'repartir' ? 'Ingreso de este mes' : 'Puedes liberar cada mes'}</T>
@@ -114,6 +115,11 @@ function SavingsCard({ allocation }: Readonly<{ allocation: Allocation }>) {
   );
 }
 
+function GoalNotice({ time }: Readonly<{ time: string | null }>) {
+  const colors = useColors();
+  return time ? <T size={13} color={colors.muted}>Aviso diario: {savedTimeLabel(time)}</T> : null;
+}
+
 function Goals() {
   const { goals } = useStore();
   const money = useMoney();
@@ -128,6 +134,7 @@ function Goals() {
             <T w="600">{money(goal.currentCents)} de {money(goal.targetCents)}</T>
           </Row>
           <Bar pct={goal.targetCents ? (goal.currentCents / goal.targetCents) * 100 : 0} height={12} />
+          <GoalNotice time={activeReminder(goal)} />
         </Pressable>
       ))}
     </>
