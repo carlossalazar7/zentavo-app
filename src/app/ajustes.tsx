@@ -1,19 +1,21 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { CURRENCIES } from '../domain/categories';
 import { parseMoney } from '../domain/money';
 import type { PayFrequency, Profile } from '../domain/types';
 import { exportBackup, importBackup } from '../services/backup';
 import { authenticate, canLock } from '../services/lock';
-import { allowReminders } from '../services/reminders';
 import { useStore } from '../state/store';
 import { Button, Chip, Field, HeaderTitle, Row, Screen, SectionTitle, Segmented, T } from '../ui/components';
 import { closeForm } from '../ui/form';
-import { colors } from '../ui/theme';
+import { themePreference } from '../ui/theme';
+import { useColors } from '../ui/ThemeContext';
+import { Toggle } from '../ui/Toggle';
 
 export default function Settings() {
   const { profile, profiles, change, repo } = useStore();
+  const colors = useColors();
   return (
     <Screen header={<HeaderTitle title="Perfil y ajustes" right={<Button label="Listo" variant="lime" size={14} onPress={closeForm} />} />}>
       <SectionTitle title="Tus perfiles" />
@@ -36,17 +38,17 @@ export default function Settings() {
       {/* La clave reinicia el formulario al cambiar de perfil. */}
       <Income key={profile.id} profile={profile} onSave={(p) => change((r) => r.saveProfile(p))} />
 
-      <SectionTitle title="Avisos y seguridad" />
-      <Toggle
-        label="Avisarme antes de pagar" help="Un aviso a las 9:00 del día anterior, para las deudas con día de pago."
-        value={repo.setting('reminders') === 'on'}
-        onChange={async (on) => {
-          if (on && !(await allowReminders())) {
-            return Alert.alert('Faltan las notificaciones', 'Activa las notificaciones de Zentavo en los ajustes del teléfono.');
-          }
-          change((r) => r.setSetting('reminders', on ? 'on' : 'off'));
-        }}
+      <Button label="Anotar un ingreso suelto" variant="soft" onPress={() => router.push('/ingreso')} />
+      <Button label="Mis categorías" variant="soft" onPress={() => router.push('/categorias')} />
+
+      <SectionTitle title="Apariencia" />
+      <Segmented
+        value={themePreference(repo.setting('theme'))} onChange={(value) => change((r) => r.setSetting('theme', value))}
+        options={[{ value: 'light', label: 'Claro' }, { value: 'dark', label: 'Oscuro' }, { value: 'system', label: 'Del teléfono' }]}
       />
+
+      <SectionTitle title="Avisos y seguridad" />
+      <Button label="Avisos y recordatorios" variant="soft" onPress={() => router.push('/avisos')} />
       <Toggle
         label="Bloquear la app" help="Pide tu huella o el PIN del teléfono, y oculta la app en las capturas de pantalla y en las apps recientes."
         value={repo.setting('lock') === 'on'}
@@ -68,7 +70,7 @@ export default function Settings() {
       <View style={{ gap: 4 }}>
         <Button
           label="Vaciar este perfil" variant="danger"
-          onPress={() => confirm('¿Vaciar este perfil?', `Se borran los gastos, deudas y metas de ${profile.name}.`, () => change((r) => r.clearProfile(profile.id)))}
+          onPress={() => confirm('¿Vaciar este perfil?', `Se borra todo lo que anotaste en ${profile.name}.`, () => change((r) => r.clearProfile(profile.id)))}
         />
         <Button
           label="Borrar todo" variant="danger"
@@ -76,20 +78,6 @@ export default function Settings() {
         />
       </View>
     </Screen>
-  );
-}
-
-function Toggle({ label, help, value, onChange }: Readonly<{
-  label: string; help: string; value: boolean; onChange: (value: boolean) => void;
-}>) {
-  return (
-    <Row>
-      <View style={{ flex: 1 }}>
-        <T w="500">{label}</T>
-        <T size={13} color={colors.muted}>{help}</T>
-      </View>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.violet }} thumbColor={colors.white} />
-    </Row>
   );
 }
 

@@ -8,7 +8,7 @@ import type { Expense, ExpenseType, PaymentMethod } from '../domain/types';
 import { askAi } from '../services/api';
 import { useStore } from '../state/store';
 import { Button, Field, T } from './components';
-import { colors } from './theme';
+import { useColors } from './ThemeContext';
 
 interface ParsedExpense {
   title?: string; merchant?: string; amount?: number; totalAmount?: number; category?: string;
@@ -49,6 +49,7 @@ export function AiEntry({ mode, onDraft, onSaved }: Readonly<{
   onSaved: () => void;
 }>) {
   const { profile, repo, change } = useStore();
+  const colors = useColors();
   const [sentence, setSentence] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -64,7 +65,10 @@ export function AiEntry({ mode, onDraft, onSaved }: Readonly<{
   }
 
   function saveAll(rows: Expense[]) {
-    change((r) => rows.forEach((row) => r.save('expenses', row)));
+    change((r) => {
+      rows.forEach((row) => r.save('expenses', row));
+      r.setSetting('last_entry', todayLocal());
+    });
     onSaved();
   }
 
@@ -107,7 +111,7 @@ export function AiEntry({ mode, onDraft, onSaved }: Readonly<{
 
   return (
     <>
-      {busy ? <ActivityIndicator size="large" color={colors.violet} /> : null}
+      {busy ? <ActivityIndicator size="large" color={colors.accent} /> : null}
       {mode === 'ia' ? (
         <>
           <Field label="Cuéntalo como hablas" placeholder="Ayer gasté 12 en el almuerzo" value={sentence} onChangeText={setSentence} multiline />

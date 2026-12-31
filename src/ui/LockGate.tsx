@@ -4,13 +4,14 @@ import { AppState, BackHandler, Image, Modal, View } from 'react-native';
 import { authenticate } from '../services/lock';
 import { useStore } from '../state/store';
 import { Button, T } from './components';
-import { colors } from './theme';
+import { useColors } from './ThemeContext';
 
 const GRACE_MS = 30_000; // salir un momento (compartir un archivo, por ejemplo) no vuelve a pedir la huella
 
 /** Si el bloqueo está activado, tapa la app hasta que la persona se identifique. */
 export function LockGate({ children }: Readonly<{ children: ReactNode }>) {
   const { repo } = useStore();
+  const colors = useColors();
   const [locked, setLocked] = useState(() => repo.setting('lock') === 'on');
   const busy = useRef(false);
   const leftAt = useRef<number | null>(null);
@@ -52,9 +53,9 @@ export function LockGate({ children }: Readonly<{ children: ReactNode }>) {
     <>
       {children}
       <Modal visible={locked} onRequestClose={() => BackHandler.exitApp()}>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32, backgroundColor: colors.violet }}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32, backgroundColor: colors.header }}>
           <Image source={require('../../assets/splash-icon.png')} style={{ width: 180, height: 180 }} />
-          <T w="600" size={24} color={colors.white}>Zentavo está bloqueado</T>
+          <T w="600" size={24} color={colors.onHeader}>Zentavo está bloqueado</T>
           <Button label="Desbloquear" variant="lime" size={18} onPress={unlock} />
         </View>
       </Modal>

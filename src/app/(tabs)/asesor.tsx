@@ -7,7 +7,7 @@ import { formatMoney, fromCents } from '../../domain/money';
 import { advisorEnabled, askAi } from '../../services/api';
 import { useStore } from '../../state/store';
 import { Button, Field, HeaderTitle, Row, Screen, T } from '../../ui/components';
-import { colors } from '../../ui/theme';
+import { useColors } from '../../ui/ThemeContext';
 
 const SUGGESTIONS = ['¿Qué deuda pago primero?', '¿Dónde puedo recortar?', 'Armar mi fondo de emergencia'];
 
@@ -15,6 +15,7 @@ function Advisor() {
   const { profile, expenses, debts, messages, repo, change } = useStore();
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
+  const colors = useColors();
   const summary = monthSummary(profile, expenses, debts);
   const money = (cents: number) => formatMoney(cents, profile.currencySymbol);
 
@@ -63,7 +64,7 @@ function Advisor() {
       header={
         <>
           <HeaderTitle title="Tu asesor" right={messages.length ? <Button label="Borrar chat" variant="header" size={14} onPress={clear} /> : null} />
-          <T size={14} color={colors.white}>Conoce tus números de {MONTHS[new Date().getMonth()]}</T>
+          <T size={14} color={colors.onHeader}>Conoce tus números de {MONTHS[new Date().getMonth()]}</T>
         </>
       }
       footer={
@@ -75,7 +76,7 @@ function Advisor() {
         </Row>
       }
     >
-      <View style={[bubble, { backgroundColor: colors.lavender, alignSelf: 'flex-start' }]}>
+      <View style={[bubble, { backgroundColor: colors.surface, alignSelf: 'flex-start' }]}>
         <T>
           Hola. Este mes te quedan {money(summary.available)} y tus deudas están en nivel {debtMetrics(debts, summary.income).level.toLowerCase()}. ¿Qué quieres revisar?
         </T>
@@ -83,19 +84,19 @@ function Advisor() {
 
       {messages.map((m) =>
         m.role === 'user' ? (
-          <View key={m.id} style={[bubble, { backgroundColor: colors.violet, alignSelf: 'flex-end' }]}>
-            <T color={colors.white}>{m.content}</T>
+          <View key={m.id} style={[bubble, { backgroundColor: colors.accent, alignSelf: 'flex-end' }]}>
+            <T color={colors.onAccent}>{m.content}</T>
           </View>
         ) : (
-          <View key={m.id} style={[bubble, { backgroundColor: colors.lavender, alignSelf: 'flex-start' }]}>
+          <View key={m.id} style={[bubble, { backgroundColor: colors.surface, alignSelf: 'flex-start' }]}>
             <T selectable>{m.content.replace(/\*\*/g, '')}</T>
             <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.push(`/reportar?mensaje=${m.id}`)}>
-              <T size={13} color={colors.violet} style={{ marginTop: 8 }}>Reportar respuesta</T>
+              <T size={13} color={colors.accent} style={{ marginTop: 8 }}>Reportar respuesta</T>
             </Pressable>
           </View>
         ),
       )}
-      {busy ? <ActivityIndicator color={colors.violet} /> : null}
+      {busy ? <ActivityIndicator color={colors.accent} /> : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {SUGGESTIONS.map((s) => (

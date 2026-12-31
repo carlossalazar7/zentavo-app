@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { advisorEnabled } from '../services/api';
 import { T } from './components';
-import { colors } from './theme';
+import { useColors } from './ThemeContext';
 
 const TABS = [
   { route: 'index', href: '/', label: 'Inicio' },
@@ -16,11 +16,12 @@ const TABS = [
 
 export function BottomBar({ state }: Readonly<BottomTabBarProps>) {
   const insets = useSafeAreaInsets();
+  const colors = useColors();
   const current = state.routes[state.index]?.name;
   return (
     <View
       style={{
-        flexDirection: 'row', backgroundColor: colors.white, borderTopWidth: 2, borderTopColor: colors.lavender,
+        flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 2, borderTopColor: colors.surface,
         paddingHorizontal: 8, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 10),
       }}
     >
@@ -34,10 +35,10 @@ export function BottomBar({ state }: Readonly<BottomTabBarProps>) {
             onPress={() => router.navigate(tab.href)}
             style={{
               flex: 1, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: active ? colors.violet : 'transparent',
+              backgroundColor: active ? colors.accent : 'transparent',
             }}
           >
-            <T w={active ? '600' : '400'} size={14} color={active ? colors.white : colors.muted}>{tab.label}</T>
+            <T w={active ? '600' : '400'} size={14} color={active ? colors.onAccent : colors.muted}>{tab.label}</T>
           </Pressable>
         );
       })}

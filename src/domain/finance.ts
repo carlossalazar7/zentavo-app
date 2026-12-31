@@ -1,10 +1,15 @@
 import { currentMonth, daysInMonth, expensesForMonth, todayLocal } from './dates';
-import type { Budget, Debt, Expense, Plan, Profile } from './types';
+import type { Budget, Debt, Expense, Income, Plan, Profile } from './types';
 
 const sum = <T>(items: T[], value: (item: T) => number) => items.reduce((acc, i) => acc + value(i), 0);
 
 export const totalIncome = (p: Profile) => p.salaryCents + p.extraIncomeCents;
 export const totalExpenses = (expenses: Expense[]) => sum(expenses, (e) => e.amountCents);
+/** Ingresos sueltos fechados en un mes. */
+export const incomesOfMonth = (incomes: Income[], month: string) => incomes.filter((i) => i.date.startsWith(month));
+/** Todo lo que entra en un mes: sueldo, extra fijo e ingresos sueltos. */
+export const monthIncome = (p: Profile, incomes: Income[], month: string) =>
+  totalIncome(p) + sum(incomesOfMonth(incomes, month), (i) => i.amountCents);
 export const openDebts = (debts: Debt[]) => debts.filter((d) => d.balanceCents > 0);
 /** Deudas que pesan en el mes: las que tienen saldo y las que se terminaron de pagar en él. */
 export const debtsOfMonth = (debts: Debt[], month: string) =>
@@ -29,11 +34,13 @@ function monthStatus(income: number, available: number, onPace: boolean): MonthS
 }
 
 /** Lo que muestra Inicio: cuánto queda y cuánto se puede gastar al día. */
-export function monthSummary(profile: Profile, expenses: Expense[], debts: Debt[], now: Date = new Date()) {
+export function monthSummary(
+  profile: Profile, expenses: Expense[], debts: Debt[], now: Date = new Date(), incomes: Income[] = [],
+) {
   const month = currentMonth(now);
   const day = Number(todayLocal(now).slice(8, 10));
   const length = daysInMonth(month);
-  const income = totalIncome(profile);
+  const income = monthIncome(profile, incomes, month);
   const monthExpenses = expensesForMonth(expenses, month);
   // Las cuotas de deuda se toman de la sección Deudas para no contarlas dos veces.
   const spent = totalExpenses(monthExpenses.filter((e) => e.type !== 'Deuda'));
@@ -175,8 +182,10 @@ export function upcomingPayments(debts: Debt[], now: Date = new Date()) {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function planAllocation(profile: Profile, expenses: Expense[], debts: Debt[], plan: Plan, now = new Date()) {
-  const income = totalIncome(profile);
+export function planAllocation(
+  profile: Profile, expenses: Expense[], debts: Debt[], plan: Plan, now = new Date(), incomes: Income[] = [],
+) {
+  const income = monthIncome(profile, incomes, currentMonth(now));
   const month = expensesForMonth(expenses, currentMonth(now));
   const byType = (type: Expense['type']) => totalExpenses(month.filter((e) => e.type === type));
   const share = (pct: number) => Math.round((income * pct) / 100);

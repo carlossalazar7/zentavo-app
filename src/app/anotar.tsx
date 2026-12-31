@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Switch, View } from 'react-native';
-import { CATEGORIES, PAYMENT_METHODS } from '../domain/categories';
+import { allCategories, CATEGORIES, PAYMENT_METHODS, shortName, type Category } from '../domain/categories';
 import { currentMonth, monthName, occurrence, repeats, todayLocal } from '../domain/dates';
 import { parseMoney } from '../domain/money';
 import { changesForDelete, changesForSave, startedEarlier } from '../domain/series';
@@ -12,7 +12,7 @@ import { useStore } from '../state/store';
 import { AiEntry, type Draft } from '../ui/AiEntry';
 import { Button, Chip, Field, HeaderTitle, Row, Screen, Segmented, T } from '../ui/components';
 import { DateField } from '../ui/DateField';
-import { colors } from '../ui/theme';
+import { useColors } from '../ui/ThemeContext';
 
 type Mode = 'mano' | 'ia' | 'ticket';
 
@@ -51,6 +51,7 @@ const close = () => (router.canGoBack() ? router.back() : router.replace('/gasto
 export default function AddExpense() {
   const params = useLocalSearchParams<{ id?: string; mes?: string; modo?: Mode }>();
   const { profile, expenses, change } = useStore();
+  const colors = useColors();
   const source = expenses.find((e) => e.id === params.id);
   const viewMonth = params.mes ?? currentMonth();
   // Un pago que viene de un mes anterior: los cambios valen desde el mes que se está viendo.
@@ -89,13 +90,14 @@ export default function AddExpense() {
     change((r) => {
       const next: Expense = {
         id: fromEarlier || !source ? r.newId() : source.id, profileId: profile.id,
-        title: title.trim() || CATEGORIES.find((c) => c.name === category)!.short,
+        title: title.trim() || shortName(category),
         amountCents: cents!, category, type, date, paymentMethod: method,
         isRecurring: !inParts && recurring, isLeak: editing?.isLeak ?? false,
         installmentNumber: inParts ? editing?.installmentNumber ?? 1 : null,
         totalInstallments: total, notes: notes.trim(), endMonth: source?.endMonth ?? null,
       };
       applyChanges(r, { save: changesForSave(expenses, source, viewMonth, next), removeId: null });
+      if (!source) r.setSetting('last_entry', todayLocal());
     });
     close();
   }
@@ -167,16 +169,23 @@ export default function AddExpense() {
   );
 }
 
-function CategoryPicker({ value, onChange }: Readonly<{ value: string; onChange: (category: (typeof CATEGORIES)[number]) => void }>) {
+function CategoryPicker({ value, onChange }: Readonly<{ value: string; onChange: (category: Category) => void }>) {
+  const { categories } = useStore();
   const [all, setAll] = useState(false);
+  const options = allCategories(categories);
+  // Un gasto puede tener una categoría que ya se borró: se sigue mostrando para no cambiarla sin querer.
+  if (!options.some((c) => c.name === value)) options.push({ name: value, short: value, type: 'Deseo' });
+  // A la vista: las cuatro más usadas, las propias y la elegida.
+  const visible = options.filter((c, i) => all || i < 4 || c.color || c.name === value);
   return (
     <View style={{ gap: 6 }}>
       <T w="500">Categoría</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {CATEGORIES.filter((c, i) => all || i < 4 || c.name === value).map((c) => (
-          <Chip key={c.name} label={c.short} active={c.name === value} onPress={() => onChange(c)} />
+        {visible.map((c) => (
+          <Chip key={c.name} label={c.short} dot={c.color} active={c.name === value} onPress={() => onChange(c)} />
         ))}
         <Chip label={all ? 'Menos' : 'Más'} active={false} onPress={() => setAll(!all)} />
+        <Chip label="+ Nueva" active={false} onPress={() => router.push('/categorias')} />
       </View>
     </View>
   );
@@ -200,18 +209,19 @@ function RepeatFields({ inParts, onInParts, installments, onInstallments, recurr
   installments: string; onInstallments: (value: string) => void;
   recurring: boolean; onRecurring: (value: boolean) => void;
 }>) {
+  const colors = useColors();
   return (
     <>
       <Row>
         <T w="500">Es una compra en cuotas</T>
-        <Switch value={inParts} onValueChange={onInParts} trackColor={{ true: colors.violet }} thumbColor={colors.white} />
+        <Switch value={inParts} onValueChange={onInParts} trackColor={{ true: colors.accent }} thumbColor={colors.onHeader} />
       </Row>
       {inParts ? (
         <Field label="¿En cuántas cuotas? El monto es el de cada una" value={installments} onChangeText={onInstallments} keyboardType="number-pad" />
       ) : (
         <Row>
           <T w="500">Se repite cada mes</T>
-          <Switch value={recurring} onValueChange={onRecurring} trackColor={{ true: colors.violet }} thumbColor={colors.white} />
+          <Switch value={recurring} onValueChange={onRecurring} trackColor={{ true: colors.accent }} thumbColor={colors.onHeader} />
         </Row>
       )}
     </>
