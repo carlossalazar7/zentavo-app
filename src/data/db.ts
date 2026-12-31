@@ -52,6 +52,9 @@ const MIGRATIONS: string[] = [
   ALTER TABLE expenses ADD COLUMN end_month TEXT;
   ALTER TABLE debts ADD COLUMN paid_cents INTEGER;
   `,
+  `
+  ALTER TABLE goals ADD COLUMN reminder_time TEXT;
+  `,
 ];
 
 export function migrate(db: SqlDb): void {

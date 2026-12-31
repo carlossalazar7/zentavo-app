@@ -1,9 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, View } from 'react-native';
 import { parseMoney } from '../domain/money';
+import { GOAL_REMINDER_TIMES } from '../domain/reminders';
 import { useStore } from '../state/store';
-import { Button, Field, HeaderTitle, Screen } from '../ui/components';
+import { askForReminders } from '../ui/askForReminders';
+import { Button, Chip, Field, HeaderTitle, Screen, Toggle } from '../ui/components';
 import { closeForm } from '../ui/form';
 
 export default function GoalForm() {
@@ -13,6 +15,12 @@ export default function GoalForm() {
   const [name, setName] = useState(goal?.name ?? '');
   const [target, setTarget] = useState(goal ? String(goal.targetCents / 100) : '');
   const [current, setCurrent] = useState(goal ? String(goal.currentCents / 100) : '');
+  const [reminderTime, setReminderTime] = useState(goal?.reminderTime ?? null);
+
+  async function toggleReminder(on: boolean) {
+    if (on && !(await askForReminders())) return;
+    setReminderTime(on ? '20:00' : null);
+  }
 
   function save() {
     const targetCents = parseMoney(target);
@@ -20,6 +28,7 @@ export default function GoalForm() {
     change((r) =>
       r.save('goals', {
         id: goal?.id ?? r.newId(), profileId: profile.id, name: name.trim(), targetCents, currentCents: parseMoney(current) ?? 0,
+        reminderTime,
       }),
     );
     closeForm();
@@ -30,6 +39,17 @@ export default function GoalForm() {
       <Field label="Nombre" placeholder="Fondo de emergencia" value={name} onChangeText={setName} />
       <Field label="Cuánto quieres juntar" value={target} onChangeText={setTarget} keyboardType="decimal-pad" />
       <Field label="Cuánto llevas" value={current} onChangeText={setCurrent} keyboardType="decimal-pad" />
+      <Toggle
+        label="Recordármelo cada día" help="Un aviso diario para apartar algo. Se detiene cuando llegas a la meta."
+        value={reminderTime !== null} onChange={toggleReminder}
+      />
+      {reminderTime ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {GOAL_REMINDER_TIMES.map((time) => (
+            <Chip key={time} label={time} active={time === reminderTime} onPress={() => setReminderTime(time)} />
+          ))}
+        </View>
+      ) : null}
       <Button label="Guardar meta" onPress={save} />
       {goal ? (
         <Button label="Borrar meta" variant="danger" onPress={() => { change((r) => r.remove('goals', goal.id)); closeForm(); }} />

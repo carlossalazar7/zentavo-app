@@ -55,7 +55,7 @@ export function privacyPolicy(ai = false): Section[] {
         ai
           ? 'La cámara se pide solo si eliges leer un ticket. Para importar un respaldo se abre el selector de archivos y la app lee únicamente el archivo que elijas.'
           : 'La app no pide cámara, micrófono, ubicación ni contactos. Para importar un respaldo se abre el selector de archivos y la app lee únicamente el archivo que elijas.',
-        'Si activas los avisos de pago, la app pide permiso para mostrar notificaciones. Se programan en tu teléfono, sin pasar por ningún servidor, y muestran el nombre de la deuda.',
+        'Si activas los avisos de pago o de ahorro, la app pide permiso para mostrar notificaciones. Se programan en tu teléfono, sin pasar por ningún servidor, y muestran el nombre de la deuda o de la meta.',
       ],
     },
     {

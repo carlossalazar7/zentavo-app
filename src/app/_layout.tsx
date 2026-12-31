@@ -37,7 +37,7 @@ export default function RootLayout() {
   );
 }
 
-// Al abrir la app y después de cada cambio, los avisos de pago se vuelven a programar.
+// Al abrir la app y después de cada cambio, los avisos se vuelven a programar.
 function ReminderSync() {
   const store = useStore();
   useEffect(() => {

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -158,6 +158,20 @@ export function Field({ label, style, ...props }: Readonly<TextInputProps & { la
         style={[styles.input, style]}
       />
     </View>
+  );
+}
+
+export function Toggle({ label, help, value, onChange }: Readonly<{
+  label: string; help: string; value: boolean; onChange: (value: boolean) => void;
+}>) {
+  return (
+    <Row>
+      <View style={{ flex: 1 }}>
+        <T w="500">{label}</T>
+        <T size={13} color={colors.muted}>{help}</T>
+      </View>
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.violet }} thumbColor={colors.white} />
+    </Row>
   );
 }
 

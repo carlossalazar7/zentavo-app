@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { expensesForMonth, isValidDate, monthGrid, monthWeeks, occurrence, retireOlder, shiftMonth, todayLocal } from '../src/domain/dates';
-import { needsBackupReminder, paymentReminders } from '../src/domain/reminders';
+import { goalReminders, needsBackupReminder, paymentReminders } from '../src/domain/reminders';
 import { debtMetrics, monthSummary, simulateStrategy, orderDebts, amortizationSchedule, upcomingPayments, planAllocation, togglePaid } from '../src/domain/finance';
 import { formatMoney, parseMoney } from '../src/domain/money';
 import { changesForDelete, changesForSave } from '../src/domain/series';
@@ -160,6 +160,12 @@ test('calendario y avisos', () => {
   assert.deepEqual(at, ['2026-12-31', '2027-01-31', '2027-02-28']);
   const paid = paymentReminders([debt({ dueDay: 30, paidMonth: '2026-12' })], new Date(2026, 11, 28, 12));
   assert.equal(todayLocal(paid[0]!.at), '2027-01-29');
+});
+
+test('una meta avisa cada día a su hora hasta que se cumple', () => {
+  const goal = { id: 'g', profileId: 'p', name: 'Viaje', targetCents: 50000, currentCents: 1000, reminderTime: '07:30' };
+  assert.deepEqual(goalReminders([goal]), [{ name: 'Viaje', hour: 7, minute: 30 }]);
+  assert.deepEqual(goalReminders([{ ...goal, reminderTime: null }, { ...goal, currentCents: 50000 }]), []);
 });
 
 test('guardar y borrar desde un mes posterior cierra la serie sin tocar lo anterior', () => {

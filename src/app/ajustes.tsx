@@ -1,15 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { CURRENCIES } from '../domain/categories';
 import { parseMoney } from '../domain/money';
 import type { PayFrequency, Profile } from '../domain/types';
 import { exportBackup, importBackup } from '../services/backup';
 import { authenticate, canLock } from '../services/lock';
-import { allowReminders } from '../services/reminders';
 import { useStore } from '../state/store';
-import { Button, Chip, Field, HeaderTitle, Row, Screen, SectionTitle, Segmented, T } from '../ui/components';
+import { Button, Chip, Field, HeaderTitle, Screen, SectionTitle, Segmented, T, Toggle } from '../ui/components';
 import { closeForm } from '../ui/form';
+import { askForReminders } from '../ui/askForReminders';
 import { colors } from '../ui/theme';
 
 export default function Settings() {
@@ -41,9 +41,7 @@ export default function Settings() {
         label="Avisarme antes de pagar" help="Un aviso a las 9:00 del día anterior, para las deudas con día de pago."
         value={repo.setting('reminders') === 'on'}
         onChange={async (on) => {
-          if (on && !(await allowReminders())) {
-            return Alert.alert('Faltan las notificaciones', 'Activa las notificaciones de Zentavo en los ajustes del teléfono.');
-          }
+          if (on && !(await askForReminders())) return;
           change((r) => r.setSetting('reminders', on ? 'on' : 'off'));
         }}
       />
@@ -76,20 +74,6 @@ export default function Settings() {
         />
       </View>
     </Screen>
-  );
-}
-
-function Toggle({ label, help, value, onChange }: Readonly<{
-  label: string; help: string; value: boolean; onChange: (value: boolean) => void;
-}>) {
-  return (
-    <Row>
-      <View style={{ flex: 1 }}>
-        <T w="500">{label}</T>
-        <T size={13} color={colors.muted}>{help}</T>
-      </View>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.violet }} thumbColor={colors.white} />
-    </Row>
   );
 }
 

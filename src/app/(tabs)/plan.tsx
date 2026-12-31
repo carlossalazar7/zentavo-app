@@ -5,6 +5,7 @@ import { PLANS } from '../../domain/categories';
 import { currentMonth, expensesForMonth, todayLocal } from '../../domain/dates';
 import { detectLeaks, planAllocation } from '../../domain/finance';
 import { formatMoney, fromCents } from '../../domain/money';
+import { activeReminder } from '../../domain/reminders';
 import { aiEnabled, askAi } from '../../services/api';
 import { useStore } from '../../state/store';
 import { Bar, Button, Chip, Empty, HeaderTitle, Row, Screen, SectionTitle, Segmented, styles, T } from '../../ui/components';
@@ -122,6 +123,7 @@ function Goals() {
             <T w="600">{money(goal.currentCents)} de {money(goal.targetCents)}</T>
           </Row>
           <Bar pct={goal.targetCents ? (goal.currentCents / goal.targetCents) * 100 : 0} height={12} />
+          {activeReminder(goal) ? <T size={13} color={colors.muted}>Aviso diario a las {activeReminder(goal)}</T> : null}
         </Pressable>
       ))}
     </>

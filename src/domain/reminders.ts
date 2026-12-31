@@ -1,6 +1,6 @@
-// Cuándo avisar: copia de seguridad y pagos que se acercan.
+// Cuándo avisar: copia de seguridad, pagos que se acercan y metas de ahorro.
 import { daysInMonth, shiftMonth, currentMonth, todayLocal } from './dates';
-import type { Debt } from './types';
+import type { Debt, Goal } from './types';
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
@@ -42,4 +42,24 @@ export function paymentReminders(debts: Debt[], now: Date = new Date(), months =
     }
   }
   return reminders.sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/** Horas que se pueden elegir para el aviso diario de una meta. */
+export const GOAL_REMINDER_TIMES = ['07:00', '09:00', '12:00', '18:00', '20:00', '21:00'];
+
+/** La hora del aviso diario, o null si la meta no lo lleva o ya se cumplió. */
+export const activeReminder = (goal: Goal): string | null =>
+  goal.currentCents < goal.targetCents ? goal.reminderTime ?? null : null;
+
+export interface GoalReminder {
+  name: string;
+  hour: number;
+  minute: number;
+}
+
+export function goalReminders(goals: Goal[]): GoalReminder[] {
+  return goals.flatMap((goal) => {
+    const time = activeReminder(goal);
+    return time ? [{ name: goal.name, hour: Number(time.slice(0, 2)), minute: Number(time.slice(3, 5)) }] : [];
+  });
 }
