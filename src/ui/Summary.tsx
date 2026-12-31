@@ -37,6 +37,7 @@ export function MonthSummary({ month }: Readonly<{ month: string }>) {
   const top = Math.max(...months.map((m) => m.total), 1);
   const categories = categoryTotals(expenses, month);
   const biggest = categories[0]?.total ?? 1;
+  const spoken = months.map((m) => `${monthName(m.month)} ${money(m.total)}`).join(', ');
   const whole = (cents: number) => formatMoney(Math.round(cents / 100) * 100, profile.currencySymbol);
 
   return (
@@ -44,7 +45,7 @@ export function MonthSummary({ month }: Readonly<{ month: string }>) {
       <SectionTitle title="Últimos 6 meses" />
       <View
         accessible
-        accessibilityLabel={`Gasto por mes: ${months.map((m) => `${monthName(m.month)} ${money(m.total)}`).join(', ')}`}
+        accessibilityLabel={`Gasto por mes: ${spoken}`}
         style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}
       >
         {months.map((m) => {

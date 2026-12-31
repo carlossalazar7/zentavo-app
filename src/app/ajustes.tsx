@@ -7,7 +7,7 @@ import type { PayFrequency, Profile } from '../domain/types';
 import { exportBackup, importBackup } from '../services/backup';
 import { authenticate, canLock } from '../services/lock';
 import { useStore } from '../state/store';
-import { Button, Chip, Field, HeaderTitle, Row, Screen, SectionTitle, Segmented, T } from '../ui/components';
+import { Button, Chip, Field, HeaderTitle, Screen, SectionTitle, Segmented, T } from '../ui/components';
 import { closeForm } from '../ui/form';
 import { themePreference } from '../ui/theme';
 import { useColors } from '../ui/ThemeContext';

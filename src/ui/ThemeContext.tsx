@@ -11,7 +11,8 @@ export function ThemeProvider({ children }: Readonly<{ children: ReactNode }>) {
   const { repo } = useStore();
   const system = useColorScheme();
   const preference = themePreference(repo.setting('theme'));
-  const colors = palettes[(preference === 'system' ? system : preference) === 'dark' ? 'dark' : 'light'];
+  const scheme = preference === 'system' ? system : preference;
+  const colors = palettes[scheme === 'dark' ? 'dark' : 'light'];
 
   // Fondo de la ventana: evita un destello blanco al cambiar de pantalla en modo oscuro.
   useEffect(() => {
