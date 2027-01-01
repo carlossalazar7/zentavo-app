@@ -1,0 +1,83 @@
+BIEN  icono-en-el-cajon
+BIEN  01-inicio
+BIEN  02-gastos
+BIEN  03-deudas
+BIEN  04-plan
+BIEN  70-ahorro
+BIEN  71-agenda
+BIEN  05-asesor-bloqueado
+BIEN  06-anotar
+BIEN  07-ajustes
+BIEN  08-nueva-deuda
+BIEN  09-tabla
+BIEN  10-meta
+BIEN  11-topes
+BIEN  14-privacidad
+BIEN  15-bienvenida
+BIEN  30-avisos
+BIEN  31-categorias
+BIEN  32-ingreso
+BIEN  sin-ia-inicio
+BIEN  sin-ia-gastos
+BIEN  sin-ia-anotar
+BIEN  sin-ia-plan
+BIEN  sin-ia-recortar
+BIEN  sin-permiso-de-camara
+BIEN  sin-permiso-de-fotos
+BIEN  guardar-gasto
+BIEN  gasto-en-la-lista
+BIEN  calendario
+BIEN  calendario-columnas
+BIEN  pagada-baja-saldo
+BIEN  desmarcar-devuelve
+BIEN  aviso-activado
+BIEN  avisos-programados alarmas: 0 -> 10
+BIEN  sueldo-con-maximo '999,999,999'
+BIEN  sueldo-con-comas '12,345,678.9'
+BIEN  gasto-con-maximo '$999,999,999.99'
+BIEN  gasto-con-comas '$1,250.75'
+BIEN  borrar-un-digito '$125'
+BIEN  aviso-de-meta-programado alarmas: 10 -> 12
+BIEN  aviso-de-meta-en-ahorro
+BIEN  recordatorio-activado
+BIEN  recordatorio-programado alarmas: 12 -> 14
+BIEN  resumen Gastos | Lista | Lista | Resumen | Resumen | ‹ | ‹ | Enero 2027 | › | › | $489.39 | $45.66 menos que en diciembre | Últimos 6 meses | Gasto por mes: Agosto $455, Septiembre $498, Octubre $470, Noviemb
+BIEN  categoria-propia
+BIEN  ingreso-en-la-lista
+BIEN  ingreso-sube-el-disponible $10.45 -> $46.16
+BIEN  inicio-con-todos-los-bloques
+BIEN  un-toque-anota
+BIEN  un-toque-deshace
+BIEN  un-toque-no-deja-resto $46.16 -> $46.16
+BIEN  pestana-ahorro
+BIEN  pestana-agenda
+BIEN  abono-sube-el-total $705 -> $720
+BIEN  abono-en-el-historial
+BIEN  abono-quitado
+BIEN  total-como-antes $705 -> $705
+BIEN  agenda-dia-de-cobro
+BIEN  agenda-cambia-de-mes
+BIEN  dias-de-pago-cambian-inicio Cobras el 15 de enero -> Cobras el viernes 8
+BIEN  pide-el-dia-del-mes
+BIEN  vuelve-a-quincena
+BIEN  widgets-registrados
+BIEN  widgets-con-fredoka
+FALLA widget-en-inicio AttributeError("'NoneType' object has no attribute 'get'")
+BIEN  oscuro-inicio
+BIEN  oscuro-gastos
+BIEN  oscuro-deudas
+BIEN  oscuro-plan
+BIEN  oscuro-anotar
+BIEN  oscuro-avisos
+BIEN  oscuro-categorias
+BIEN  oscuro-ingreso
+BIEN  oscuro-ahorro
+BIEN  oscuro-agenda
+BIEN  sin-pin-avisa
+BIEN  bloqueo-activado
+BIEN  pide-pin-al-abrir
+BIEN  entra-con-pin
+BIEN  captura-en-negro-con-bloqueo
+BIEN  bloqueo-desactivado
+BIEN  captura-normal-sin-bloqueo
+BIEN  inicio-con-montos-grandes Zentavo | Personal | Personal | Puedes gastar al día hasta tu quincena | $35,714,288.99 | Te quedan $500,000,045.86 para 14 días | Hoy, 1 de enero | Cobras el 15 de enero | Ha pasado el 19% del tiempo
