@@ -124,7 +124,9 @@ SCREENS = [
     ('01-inicio', '', 'Puedes gastar', False),
     ('02-gastos', 'gastos', 'Presupuestos', True),
     ('03-deudas', 'deudas', 'Tarjeta de cr', True),
-    ('04-plan', 'plan', 'Metas de ahorro', True),
+    ('04-plan', 'plan', 'Repartir sueldo', True),
+    ('70-ahorro', 'ahorro', 'Tu ahorro', True),
+    ('71-agenda', 'agenda', 'en pagos fijos', True),
     ('05-asesor-bloqueado', 'asesor', 'Puedes gastar', False),
     ('06-anotar', 'anotar', 'Guardar gasto', True),
     ('07-ajustes', 'ajustes', 'Perfil y ajustes', True),
@@ -159,7 +161,7 @@ def has_ai():
 
 
 for name, route, expected in [('inicio', '', 'Puedes gastar'), ('gastos', 'gastos', 'Presupuestos'),
-                              ('anotar', 'anotar', 'Anotar gasto'), ('plan', 'plan', 'Metas de ahorro')]:
+                              ('anotar', 'anotar', 'Anotar gasto'), ('plan', 'plan', 'Repartir sueldo')]:
     try:
         ok = open_screen(route, expected)
         found = has_ai()
@@ -168,7 +170,7 @@ for name, route, expected in [('inicio', '', 'Puedes gastar'), ('gastos', 'gasto
         record(f'sin-ia-{name}', False, repr(error))
 
 try:
-    open_screen('plan', 'Metas de ahorro')
+    open_screen('plan', 'Repartir sueldo')
     tap(wait_for('Recortar gastos', 20))
     time.sleep(2)
     shot('04-plan-recortar')
@@ -327,9 +329,9 @@ try:
     time.sleep(5)
     after = alarms()
     record('aviso-de-meta-programado', after > before, f'alarmas: {before} -> {after}')
-    open_screen('plan', 'Metas de ahorro')
-    record('aviso-de-meta-en-el-plan', reach('Aviso diario', 3) is not None)
-    shot('63-plan-con-aviso')
+    open_screen('ahorro', 'Tu ahorro')
+    record('aviso-de-meta-en-ahorro', reach('Aviso diario', 3) is not None)
+    shot('63-ahorro-con-aviso')
 except Exception as error:
     record('aviso-de-meta', False, repr(error))
 
@@ -391,6 +393,131 @@ try:
     record('ingreso-sube-el-disponible', before_amount != after_amount, f'{before_amount} -> {after_amount}')
 except Exception as error:
     record('ingreso', False, repr(error))
+
+def amount_on_screen():
+    return next((n.get('text') for n in nodes() if (n.get('text') or '').startswith('$')), None)
+
+
+def visible(text):
+    node = find(text)
+    return node if node is not None and center(node)[1] < 2000 else None
+
+
+# Inicio: todos los bloques, de arriba abajo.
+try:
+    open_screen('', 'Puedes gastar')
+    pending = ['Anota en un toque', 'ximos pagos', 'Topes del mes', 'Tu semana', 'ltimo que anotaste', 'Tu meta m']
+    for page in range(1, 7):
+        shot(f'72-inicio-{page}')
+        pending = [title for title in pending if find(title) is None]
+        if not pending:
+            break
+        shell('input swipe 540 1600 540 800 600')
+        time.sleep(2)
+    record('inicio-con-todos-los-bloques', not pending, ', '.join(pending))
+except Exception as error:
+    record('inicio-bloques', False, repr(error))
+
+# Un toque anota el gasto, baja lo que se puede gastar, y deshacer lo devuelve.
+try:
+    open_screen('', 'Puedes gastar')
+    before = amount_on_screen()
+    for _ in range(4):
+        if visible('Anotar Bus') is not None:
+            break
+        shell('input swipe 540 1600 540 1000 600')
+        time.sleep(2)
+    tap(find('Anotar Bus'))
+    time.sleep(3)
+    shot('73-anotado-con-un-toque')
+    record('un-toque-anota', find('Anotado hoy') is not None)
+    tap(reach('Deshacer', 2))
+    time.sleep(3)
+    record('un-toque-deshace', find('Anotado hoy') is None)
+    record('un-toque-no-deja-resto', open_screen('', 'Puedes gastar') and amount_on_screen() == before, f'{before} -> {amount_on_screen()}')
+except Exception as error:
+    record('un-toque', False, repr(error))
+
+# La barra de abajo lleva a las pestañas nuevas.
+try:
+    open_screen('', 'Puedes gastar')
+    tap(find('Ahorro'))
+    record('pestana-ahorro', wait_for('Tu ahorro', 20) is not None)
+    tap(find('Agenda'))
+    record('pestana-agenda', wait_for('en pagos fijos', 20) is not None)
+    shot('74-pestanas')
+except Exception as error:
+    record('pestanas', False, repr(error))
+
+# Abonar a una meta, verlo en el historial y quitarlo.
+try:
+    open_screen('ahorro', 'Tu ahorro')
+    total = amount_on_screen()
+    tap(reach('+ Abonar'))
+    wait_for('Guardar abono', 20)
+    type_in(0, '15')
+    shot('75-abonar')
+    tap(reach('Guardar abono'))
+    time.sleep(4)
+    shot('76-ahorro-con-abono')
+    record('abono-sube-el-total', amount_on_screen() != total, f'{total} -> {amount_on_screen()}')
+    row = reach('+ $15', 4)
+    record('abono-en-el-historial', row is not None)
+    shot('77-historial')
+    tap(row)
+    time.sleep(2)
+    tap(wait_for('QUITAR', 5) or wait_for('Quitar', 5))
+    time.sleep(3)
+    record('abono-quitado', find('+ $15') is None)
+    open_screen('ahorro', 'Tu ahorro')
+    record('total-como-antes', amount_on_screen() == total, f'{total} -> {amount_on_screen()}')
+except Exception as error:
+    record('abono', False, repr(error))
+
+# Agenda: el día de cobro muestra la quincena y se puede cambiar de mes.
+try:
+    open_screen('agenda', 'en pagos fijos')
+    tap(find('de cobro'))
+    time.sleep(2)
+    record('agenda-dia-de-cobro', reach('Quincena', 3) is not None)
+    shot('78-agenda-cobro')
+    open_screen('agenda', 'en pagos fijos')
+    month = next(n.get('text') for n in nodes() if re.search(r' 20\d\d$', n.get('text') or ''))
+    tap(find('\u203a'))
+    time.sleep(2)
+    shot('79-agenda-mes-siguiente')
+    record('agenda-cambia-de-mes', find(month) is None)
+except Exception as error:
+    record('agenda', False, repr(error))
+
+# Días de pago: cambiarlos mueve la fecha de cobro en Inicio.
+def next_pay():
+    open_screen('', 'Puedes gastar')
+    return next((n.get('text') for n in nodes() if (n.get('text') or '').startswith('Cobras')), None)
+
+
+def choose_pay_days(chip):
+    open_screen('ajustes', 'Perfil y ajustes')
+    tap(reach(chip, 8))
+    shot(f'80-dias-de-pago')
+    tap(reach('Guardar cambios', 8))
+    tap(wait_for('OK', 10))
+
+try:
+    before_pay = next_pay()
+    choose_pay_days('Semanal')
+    weekly_pay = next_pay()
+    shot('81-inicio-pago-semanal')
+    record('dias-de-pago-cambian-inicio', before_pay != weekly_pay and find('ximo pago') is not None, f'{before_pay} -> {weekly_pay}')
+    open_screen('ajustes', 'Perfil y ajustes')
+    tap(reach('Mensual', 8))
+    time.sleep(2)
+    shot('82-dia-del-mes')
+    record('pide-el-dia-del-mes', reach('del mes', 3) is not None)
+    choose_pay_days('Quincenal')
+    record('vuelve-a-quincena', next_pay() == before_pay)
+except Exception as error:
+    record('dias-de-pago', False, repr(error))
 
 # Widgets: que Android los conozca, que lleven la letra y que se puedan poner en la pantalla de inicio.
 try:
@@ -455,9 +582,10 @@ try:
     time.sleep(3)
     shot('50-oscuro-ajustes')
     for name, route, expected in [('inicio', '', 'Puedes gastar'), ('gastos', 'gastos', 'Presupuestos'),
-                                  ('deudas', 'deudas', 'Tarjeta de cr'), ('plan', 'plan', 'Metas de ahorro'),
+                                  ('deudas', 'deudas', 'Tarjeta de cr'), ('plan', 'plan', 'Repartir sueldo'),
                                   ('anotar', 'anotar', 'Anotar gasto'), ('avisos', 'avisos', 'Recordarme anotar'),
-                                  ('categorias', 'categorias', 'Nueva categor'), ('ingreso', 'ingreso', 'Anotar ingreso')]:
+                                  ('categorias', 'categorias', 'Nueva categor'), ('ingreso', 'ingreso', 'Anotar ingreso'),
+                                  ('ahorro', 'ahorro', 'Tu ahorro'), ('agenda', 'agenda', 'en pagos fijos')]:
         ok = open_screen(route, expected)
         shot(f'51-oscuro-{name}')
         record(f'oscuro-{name}', ok and is_dark())
@@ -532,7 +660,7 @@ try:
     open_screen('', 'Puedes gastar')
     shot('65-inicio-con-montos-grandes')
     record('inicio-con-montos-grandes', find('$') is not None, text_of_screen()[:200])
-    open_screen('plan', 'Metas de ahorro')
+    open_screen('plan', 'Repartir sueldo')
     shot('66-plan-con-montos-grandes')
 except Exception as error:
     record('montos-grandes', False, repr(error))
