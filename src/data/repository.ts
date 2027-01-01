@@ -1,7 +1,7 @@
 // Única puerta a los datos: las pantallas nunca escriben SQL.
 import type { ProfileData } from '../domain/backup';
 import { DEFAULT_PLAN } from '../domain/categories';
-import type { Budget, ChatMessage, CustomCategory, Debt, Expense, Goal, Income, Profile } from '../domain/types';
+import type { Budget, ChatMessage, CustomCategory, Debt, Deposit, Expense, Goal, Income, Profile } from '../domain/types';
 import { migrate, type SqlDb, type SqlValue } from './db';
 
 type Row = Record<string, any>;
@@ -24,6 +24,7 @@ const TABLES = {
     id: 'id', profile_id: 'profileId', name: 'name', target_cents: 'targetCents', current_cents: 'currentCents',
     reminder_time: 'reminderTime',
   },
+  deposits: { id: 'id', profile_id: 'profileId', goal_id: 'goalId', amount_cents: 'amountCents', date: 'date' },
   budgets: { id: 'id', profile_id: 'profileId', category: 'category', limit_cents: 'limitCents' },
   messages: { id: 'id', profile_id: 'profileId', role: 'role', content: 'content', created_at: 'createdAt' },
   categories: { id: 'id', profile_id: 'profileId', name: 'name', type: 'type', color: 'color' },
@@ -34,6 +35,7 @@ export interface Entities {
   expenses: Expense;
   debts: Debt;
   goals: Goal;
+  deposits: Deposit;
   budgets: Budget;
   messages: ChatMessage;
   categories: CustomCategory;
@@ -45,7 +47,7 @@ const toSql = (value: unknown): SqlValue =>
   typeof value === 'boolean' ? Number(value) : ((value ?? null) as SqlValue);
 
 const ORDER: Partial<Record<Table, string>> = {
-  expenses: 'date DESC, updated_at DESC', incomes: 'date DESC, updated_at DESC', messages: 'created_at',
+  expenses: 'date DESC, updated_at DESC', deposits: 'date DESC, updated_at DESC', incomes: 'date DESC, updated_at DESC', messages: 'created_at',
 };
 
 export function createRepository(db: SqlDb, newId: () => string) {
@@ -95,7 +97,7 @@ export function createRepository(db: SqlDb, newId: () => string) {
   function saveProfile(p: Profile) {
     upsert('profiles', {
       id: p.id, name: p.name, kind: p.kind, salary_cents: p.salaryCents, extra_cents: p.extraIncomeCents,
-      pay_frequency: p.payFrequency, currency: p.currency, currency_symbol: p.currencySymbol,
+      pay_frequency: p.payFrequency, pay_days: p.payDays?.join(',') ?? null, currency: p.currency, currency_symbol: p.currencySymbol,
       plan_json: JSON.stringify(p.plan), updated_at: now(), deleted_at: null,
     });
   }
@@ -103,7 +105,7 @@ export function createRepository(db: SqlDb, newId: () => string) {
   function profiles(): Profile[] {
     return db.getAllSync<Row>('SELECT * FROM profiles WHERE deleted_at IS NULL ORDER BY rowid', []).map((r) => ({
       id: r.id, name: r.name, kind: r.kind, salaryCents: r.salary_cents, extraIncomeCents: r.extra_cents,
-      payFrequency: r.pay_frequency, currency: r.currency, currencySymbol: r.currency_symbol,
+      payFrequency: r.pay_frequency, payDays: r.pay_days ? String(r.pay_days).split(',').map(Number) : null, currency: r.currency, currencySymbol: r.currency_symbol,
       plan: JSON.parse(r.plan_json),
     }));
   }
@@ -121,7 +123,7 @@ export function createRepository(db: SqlDb, newId: () => string) {
 
   function createProfile(name: string, kind: Profile['kind'] = 'Personal'): Profile {
     const profile: Profile = {
-      id: newId(), name, kind, salaryCents: 0, extraIncomeCents: 0, payFrequency: 'Mensual',
+      id: newId(), name, kind, salaryCents: 0, extraIncomeCents: 0, payFrequency: 'Quincenal', payDays: null,
       currency: 'USD', currencySymbol: '$', plan: DEFAULT_PLAN,
     };
     saveProfile(profile);
@@ -142,6 +144,7 @@ export function createRepository(db: SqlDb, newId: () => string) {
       expenses: list('expenses', profile.id),
       debts: list('debts', profile.id),
       goals: list('goals', profile.id),
+      deposits: list('deposits', profile.id),
       budgets: list('budgets', profile.id),
       messages: list('messages', profile.id),
       categories: list('categories', profile.id),
@@ -183,6 +186,31 @@ export function createRepository(db: SqlDb, newId: () => string) {
     });
   }
 
+  /** Aparta dinero para una meta: suma a lo que lleva y lo deja en el historial. */
+  function addDeposit(goal: Goal, amountCents: number, date: string) {
+    db.withTransactionSync(() => {
+      save('deposits', { id: newId(), profileId: goal.profileId, goalId: goal.id, amountCents, date });
+      save('goals', { ...goal, currentCents: goal.currentCents + amountCents });
+    });
+  }
+
+  /** Quita un abono anotado por error y lo descuenta de la meta. */
+  function removeDeposit(deposit: Deposit) {
+    db.withTransactionSync(() => {
+      const goal = list('goals', deposit.profileId).find((g) => g.id === deposit.goalId);
+      if (goal) save('goals', { ...goal, currentCents: Math.max(0, goal.currentCents - deposit.amountCents) });
+      remove('deposits', deposit.id);
+    });
+  }
+
+  /** Borra una meta con su historial de abonos. */
+  function removeGoal(goal: Goal) {
+    db.withTransactionSync(() => {
+      db.runSync('UPDATE deposits SET deleted_at = ?, updated_at = ? WHERE goal_id = ?', [now(), now(), goal.id]);
+      remove('goals', goal.id);
+    });
+  }
+
   function clearProfile(profileId: string) {
     db.withTransactionSync(() => {
       for (const table of Object.keys(TABLES)) {
@@ -205,7 +233,7 @@ export function createRepository(db: SqlDb, newId: () => string) {
   }
 
   return {
-    save, list, remove, saveCategory, removeCategory, saveProfile, profiles, createProfile, activeProfile,
+    save, list, remove, addDeposit, removeDeposit, removeGoal, saveCategory, removeCategory, saveProfile, profiles, createProfile, activeProfile,
     setting, setSetting, exportProfile, importData, clearProfile, deleteProfile, wipeAll, newId,
   };
 }

@@ -2,13 +2,14 @@ import { isValidEntry } from './backupCheck';
 import { DEFAULT_PLAN, matchCategory, PAYMENT_METHODS } from './categories';
 import { isValidDate, todayLocal } from './dates';
 import { toCents } from './money';
-import type { Budget, ChatMessage, CustomCategory, Debt, Expense, Goal, Income, Plan, Profile } from './types';
+import type { Budget, ChatMessage, CustomCategory, Debt, Deposit, Expense, Goal, Income, Plan, Profile } from './types';
 
 export interface ProfileData {
   profile: Profile;
   expenses: Expense[];
   debts: Debt[];
   goals: Goal[];
+  deposits: Deposit[];
   budgets: Budget[];
   messages: ChatMessage[];
   categories: CustomCategory[];
@@ -118,7 +119,7 @@ function fromWebProfile(raw: Raw, newId: () => string): ProfileData {
     limitCents: toCents(b.monthlyLimit),
   }));
 
-  return { profile, expenses, debts, goals, budgets, messages: [], categories: [], incomes: [] };
+  return { profile, expenses, debts, goals, deposits: [], budgets, messages: [], categories: [], incomes: [] };
 }
 
 /** Lee un respaldo de esta app (3.0) o de la versión web (2.0). Lanza un Error con un mensaje claro. */
@@ -137,11 +138,18 @@ export function parseBackup(json: string, newId: () => string): ProfileData[] {
     return list(entries).map((entry) => {
       const profileId = newId();
       const renew = (items: unknown) => list(items).map((item) => ({ ...item, id: newId(), profileId }));
+      // Los abonos apuntan a su meta: al cambiar el identificador de la meta hay que cambiarlo también aquí.
+      const goals = renew(entry.goals);
+      const goalIds = new Map(list(entry.goals).map((g, i) => [g.id, goals[i]!.id]));
+      const deposits = renew(entry.deposits)
+        .map((d: Raw) => ({ ...d, goalId: goalIds.get(d.goalId) }))
+        .filter((d) => d.goalId);
       return {
         profile: { ...entry.profile, id: profileId },
         expenses: renew(entry.expenses),
         debts: renew(entry.debts),
-        goals: renew(entry.goals),
+        goals,
+        deposits,
         budgets: renew(entry.budgets),
         messages: renew(entry.messages),
         categories: renew(entry.categories),

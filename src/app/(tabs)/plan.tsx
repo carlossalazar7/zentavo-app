@@ -1,11 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, View } from 'react-native';
 import { PLANS } from '../../domain/categories';
 import { currentMonth, expensesForMonth, todayLocal } from '../../domain/dates';
 import { detectLeaks, planAllocation } from '../../domain/finance';
 import { formatMoney, fromCents } from '../../domain/money';
-import { activeReminder, savedTimeLabel } from '../../domain/reminders';
 import { aiEnabled, askAi } from '../../services/api';
 import { useStore } from '../../state/store';
 import { Bar, Button, Chip, Empty, HeaderTitle, Row, Screen, SectionTitle, Segmented, T, useStyles } from '../../ui/components';
@@ -115,32 +114,6 @@ function SavingsCard({ allocation }: Readonly<{ allocation: Allocation }>) {
   );
 }
 
-function GoalNotice({ time }: Readonly<{ time: string | null }>) {
-  const colors = useColors();
-  return time ? <T size={13} color={colors.muted}>Aviso diario: {savedTimeLabel(time)}</T> : null;
-}
-
-function Goals() {
-  const { goals } = useStore();
-  const money = useMoney();
-  return (
-    <>
-      <SectionTitle title="Metas de ahorro" right={<Button label="+ Meta" size={14} onPress={() => router.push('/meta')} />} />
-      {goals.length === 0 ? <Empty text="Empieza por un fondo de emergencia." /> : null}
-      {goals.map((goal) => (
-        <Pressable key={goal.id} accessibilityRole="button" onPress={() => router.push(`/meta?id=${goal.id}`)} style={{ gap: 6 }}>
-          <Row>
-            <T w="600">{goal.name}</T>
-            <T w="600">{money(goal.currentCents)} de {money(goal.targetCents)}</T>
-          </Row>
-          <Bar pct={goal.targetCents ? (goal.currentCents / goal.targetCents) * 100 : 0} height={12} />
-          <GoalNotice time={activeReminder(goal)} />
-        </Pressable>
-      ))}
-    </>
-  );
-}
-
 function Split({ allocation }: Readonly<{ allocation: Allocation }>) {
   const { profile } = useStore();
   return (
@@ -150,7 +123,7 @@ function Split({ allocation }: Readonly<{ allocation: Allocation }>) {
       <BudgetCard label="Gustos" {...allocation.wants} />
       {profile.plan.debts > 0 ? <BudgetCard label="Deudas" {...allocation.debts} /> : null}
       <SavingsCard allocation={allocation} />
-      <Goals />
+      <Button label="Ver mis metas de ahorro" variant="link" onPress={() => router.navigate('/ahorro')} />
     </>
   );
 }

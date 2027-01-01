@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { INCOME_SOURCES } from '../domain/categories';
@@ -16,11 +17,14 @@ export default function IncomeScreen() {
   const { profile, incomes, change } = useStore();
   const colors = useColors();
   const styles = useStyles();
-  const [editing, setEditing] = useState<Income | null>(null);
-  const [amount, setAmount] = useState('');
-  const [source, setSource] = useState<IncomeSource>('Remesa');
-  const [title, setTitle] = useState('');
-  const [date, setDate] = useState(todayLocal());
+  // Desde Inicio se puede llegar directo a editar un ingreso.
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const [opened] = useState(() => incomes.find((i) => i.id === id) ?? null);
+  const [editing, setEditing] = useState<Income | null>(opened);
+  const [amount, setAmount] = useState(opened ? amountFromCents(opened.amountCents) : '');
+  const [source, setSource] = useState<IncomeSource>(opened?.source ?? 'Remesa');
+  const [title, setTitle] = useState(opened && opened.title !== opened.source ? opened.title : '');
+  const [date, setDate] = useState(opened?.date ?? todayLocal());
   const money = (cents: number) => formatMoney(cents, profile.currencySymbol);
 
   const month = currentMonth();
@@ -89,7 +93,7 @@ export default function IncomeScreen() {
       </View>
 
       <Row style={{ padding: 14, borderRadius: 20, backgroundColor: colors.lime }}>
-        <T w="600" color={colors.onLime} style={{ flex: 1 }}>Estos ingresos se suman a lo que puedes gastar en el mes en que llegan.</T>
+        <T w="600" color={colors.onLime} style={{ flex: 1 }}>Estos ingresos se suman a lo que puedes gastar hasta tu próximo pago.</T>
       </Row>
     </Screen>
   );
