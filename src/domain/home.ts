@@ -100,7 +100,8 @@ export function latestMoves(expenses: Expense[], incomes: Income[], today: strin
 export function nearestGoal(goals: Goal[]): Goal | null {
   const progress = (g: Goal) => (g.targetCents ? g.currentCents / g.targetCents : 0);
   const open = goals.filter((g) => g.currentCents < g.targetCents);
-  return open.sort((a, b) => progress(b) - progress(a))[0] ?? null;
+  open.sort((a, b) => progress(b) - progress(a));
+  return open[0] ?? null;
 }
 
 const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];

@@ -135,9 +135,9 @@ export function WeekChart() {
   const difference = week.total - week.lastWeek;
   let comparison = '.';
   if (week.lastWeek > 0) {
-    comparison = difference === 0
-      ? ', igual que la pasada a esta altura.'
-      : `, ${money(Math.abs(difference))} ${difference < 0 ? 'menos' : 'más'} que la pasada a esta altura.`;
+    const direction = difference < 0 ? 'menos' : 'más';
+    const changed = `, ${money(Math.abs(difference))} ${direction} que la pasada a esta altura.`;
+    comparison = difference === 0 ? ', igual que la pasada a esta altura.' : changed;
   }
   const spoken = week.days.slice(0, week.today + 1).map((cents, i) => `${WEEK_LETTERS[i]} ${money(cents)}`).join(', ');
   return (
