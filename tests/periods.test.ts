@@ -122,7 +122,8 @@ test('estima cuándo se cumple una meta según lo abonado', () => {
   const goal: Goal = { id: 'g', profileId: 'p', name: 'Playa', targetCents: 30_000, currentCents: 21_000 };
   const deposit = (date: string, amountCents: number): Deposit => ({ id: newId(), profileId: 'p', goalId: 'g', amountCents, date });
   assert.equal(estimatedFinish(goal, [], '2027-01-12'), null);
-  assert.equal(estimatedFinish(goal, [deposit('2027-01-08', 4500)], '2027-01-12'), 'marzo');
+  assert.equal(estimatedFinish(goal, [deposit('2027-01-08', 4500)], '2027-01-12'), null);
+  assert.equal(estimatedFinish(goal, [deposit('2027-01-08', 2500), deposit('2027-01-01', 2000)], '2027-01-12'), 'marzo');
 });
 
 test('la agenda marca cobros y pagos del mes', () => {

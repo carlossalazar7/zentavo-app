@@ -12,7 +12,8 @@ export function estimatedFinish(goal: Goal, deposits: Deposit[], today: string):
   const remaining = goal.targetCents - goal.currentCents;
   const since = addDays(today, -90);
   const recent = deposits.filter((d) => d.goalId === goal.id && d.date >= since && d.date <= today);
-  if (remaining <= 0 || recent.length === 0) return null;
+  // Con un solo abono todavía no hay ritmo que medir.
+  if (remaining <= 0 || recent.length < 2) return null;
 
   const first = recent.reduce((min, d) => (d.date < min ? d.date : min), today);
   // Con menos de un mes de historia se calcula sobre un mes, para no prometer de más.
