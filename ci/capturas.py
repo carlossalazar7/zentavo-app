@@ -466,7 +466,9 @@ try:
     shot('77-historial')
     tap(row)
     time.sleep(2)
-    tap(wait_for('QUITAR', 5) or wait_for('Quitar', 5))
+    shot('77-quitar-abono')
+    # El título también dice "Quitar": hace falta el botón, que es el texto exacto.
+    tap(next(n for n in nodes() if (n.get('text') or '').lower() == 'quitar'))
     time.sleep(3)
     record('abono-quitado', find('+ $15') is None)
     open_screen('ahorro', 'Tu ahorro')
@@ -531,6 +533,8 @@ except Exception as error:
 
 def add_widget(label, x, y, name):
     shell('input keyevent 3')
+    time.sleep(2)
+    shell('input tap 200 300')  # suelta un widget que haya quedado seleccionado
     time.sleep(2)
     shell('input swipe 540 1300 540 1300 1200')  # pulsación larga en el fondo
     time.sleep(2)
