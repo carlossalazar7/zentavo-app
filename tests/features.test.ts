@@ -117,6 +117,7 @@ test('el widget oculta el monto cuando la app está bloqueada', () => {
   const { profile } = setup();
   const input = { profile, expenses: [], debts: [], incomes: [], locked: false };
   const now = new Date(2026, 11, 22, 10);
-  assert.equal(widgetData(input, now).amount, '$100');
+  assert.equal(widgetData(input, now).amount, '$62.50');
+  assert.equal(widgetData(input, now).until, 'Hasta el 30 dic');
   assert.equal(widgetData({ ...input, locked: true }, now).amount, '$ • • •');
 });

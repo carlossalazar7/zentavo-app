@@ -1,32 +1,40 @@
 import { Redirect, router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { currentMonth, MONTHS, todayLocal } from '../../domain/dates';
-import { debtMetrics, debtsOfMonth, monthSummary } from '../../domain/finance';
+import { addDays, longDate, MONTHS, todayLocal } from '../../domain/dates';
+import { weekdayName } from '../../domain/home';
 import { formatMoney } from '../../domain/money';
-import { addDays, needsBackupReminder } from '../../domain/reminders';
+import { periodSummary } from '../../domain/paydays';
+import { needsBackupReminder } from '../../domain/reminders';
 import { exportBackup } from '../../services/backup';
 import { useStore } from '../../state/store';
 import { AddExpenseButton } from '../../ui/AddButton';
-import { Bar, Button, Empty, Row, Screen, SectionTitle, T, useStyles } from '../../ui/components';
+import { Bar, Button, Row, Screen, T, useStyles } from '../../ui/components';
+import { BudgetLimits, GoalHighlight, LatestMoves, QuickAdd, UpcomingCharges, WeekChart } from '../../ui/HomeBlocks';
 import { useColors } from '../../ui/ThemeContext';
 
 const MESSAGES = {
   'sin-ingreso': 'Anota tu sueldo para saber cuánto puedes gastar.',
-  bien: 'Vas bien. Gastas más lento de lo que avanza el mes.',
-  rapido: 'Cuidado. Gastas más rápido de lo que avanza el mes.',
-  excedido: 'Este mes ya comprometiste más de lo que ganas.',
+  bien: 'Vas bien. Gastas más lento de lo que pasan los días.',
+  rapido: 'Cuidado. Gastas más rápido de lo que pasan los días.',
+  excedido: 'Lo que tienes que pagar es más de lo que te llegó.',
 };
 
+/** "Cobras mañana" o "Cobras el viernes 15". Con pago mensual la fecha puede quedar lejos: se dice el mes. */
+function nextPayText(next: string, today: string): string {
+  if (next === addDays(today, 1)) return 'Cobras mañana';
+  const day = Number(next.slice(8, 10));
+  if (next <= addDays(today, 7)) return `Cobras el ${weekdayName(next)} ${day}`;
+  return `Cobras el ${day} de ${MONTHS[Number(next.slice(5, 7)) - 1]}`;
+}
+
 export default function Home() {
-  const { profile, expenses, debts, goals, incomes, repo, change } = useStore();
+  const { profile, expenses, debts, goals, incomes, deposits, repo, change } = useStore();
   const colors = useColors();
   const styles = useStyles();
-  const s = monthSummary(profile, expenses, debts, new Date(), incomes);
+  const s = periodSummary({ profile, expenses, debts, incomes, deposits });
   const money = (cents: number) => formatMoney(cents, profile.currencySymbol);
-  const month = currentMonth();
-  const open = debtsOfMonth(debts, month);
   const calm = s.status === 'bien' || s.status === 'sin-ingreso';
-  const period = s.daysLeft === 1 ? 'hoy' : `los ${s.daysLeft} días que quedan`;
+  const days = s.daysLeft === 1 ? '1 día' : `${s.daysLeft} días`;
 
   const empty = !profile.salaryCents && expenses.length === 0 && debts.length === 0 && incomes.length === 0;
   if (empty && repo.setting('onboarded') !== 'yes') return <Redirect href="/bienvenida" />;
@@ -47,26 +55,19 @@ export default function Home() {
             <T w="700" size={22} color={colors.onHeader}>Zentavo</T>
             <Button label={profile.name} variant="header" size={14} onPress={() => router.push('/ajustes')} />
           </Row>
-          <T size={19} color={colors.onHeader} style={{ marginTop: 8 }}>Puedes gastar al día</T>
-          <T w="700" size={88} color={colors.onHeader} numberOfLines={1} adjustsFontSizeToFit>{money(s.perDay)}</T>
-          <T size={16} color={colors.onHeader}>
-            {s.available >= 0
-              ? `Tienes ${money(s.available)} para ${period}`
-              : `Te faltan ${money(-s.available)} este mes`}
+          <T size={18} color={colors.onHeader} style={{ marginTop: 8 }}>
+            Puedes gastar al día hasta tu {s.frequency === 'Quincenal' ? 'quincena' : 'próximo pago'}
           </T>
-          <View style={{ marginTop: 16, gap: 12 }}>
-            {[
-              { label: 'Mes transcurrido', pct: s.elapsedPct, color: colors.onHeader },
-              { label: 'Ingreso usado', pct: s.usedPct, color: colors.lime },
-            ].map((item) => (
-              <View key={item.label} style={{ gap: 5 }}>
-                <Row>
-                  <T w="500" size={14} color={colors.onHeader}>{item.label}</T>
-                  <T w="500" size={14} color={colors.onHeader}>{item.pct}%</T>
-                </Row>
-                <Bar pct={item.pct} color={item.color} track={colors.headerTrack} height={12} />
-              </View>
-            ))}
+          <T w="700" size={76} color={colors.onHeader} numberOfLines={1} adjustsFontSizeToFit>{money(s.perDay)}</T>
+          <T size={16} color={colors.onHeader}>
+            {s.available >= 0 ? `Te quedan ${money(s.available)} para ${days}` : `Te faltan ${money(-s.available)} para llegar a tu pago`}
+          </T>
+          <Row style={{ marginTop: 12 }}>
+            <T w="500" size={14} color={colors.onHeader}>Hoy, {longDate(s.today).replace(/ de \d{4}$/, '')}</T>
+            <T w="500" size={14} color={colors.onHeader}>{nextPayText(s.next, s.today)}</T>
+          </Row>
+          <View accessible accessibilityLabel={`Ha pasado el ${s.elapsedPct}% del tiempo hasta tu próximo pago`}>
+            <Bar pct={s.elapsedPct} color={colors.lime} track={colors.headerTrack} height={12} />
           </View>
         </>
       }
@@ -74,10 +75,7 @@ export default function Home() {
       <Pressable
         disabled={s.status !== 'sin-ingreso'}
         onPress={() => router.push('/ajustes')}
-        style={{
-          padding: 14, borderRadius: 20,
-          backgroundColor: calm ? colors.lime : colors.dangerSoft,
-        }}
+        style={{ padding: 14, borderRadius: 20, backgroundColor: calm ? colors.lime : colors.dangerSoft }}
       >
         <T w="600" size={16} color={calm ? colors.onLime : colors.text}>{MESSAGES[s.status]}</T>
       </Pressable>
@@ -93,25 +91,12 @@ export default function Home() {
         </View>
       ) : null}
 
-      <SectionTitle title="Deudas" right={<T color={colors.muted}>{money(debtMetrics(debts, s.income).balance)} en total</T>} />
-      {open.length === 0 ? <Empty text="No tienes deudas anotadas." /> : null}
-      {open.map((debt) => {
-        const paid = debt.paidMonth === month;
-        const due = debt.dueDay ? ` vencen el ${debt.dueDay}` : ' por pagar';
-        return (
-          <Pressable key={debt.id} onPress={() => router.push('/deudas')}>
-            <Row style={{ padding: 14, borderRadius: 20, backgroundColor: paid ? colors.surface : colors.dangerSoft }}>
-              <View style={{ flex: 1 }}>
-                <T w="600">{debt.name}</T>
-                <T size={13}>
-                  {paid ? `Pagada en ${MONTHS[Number(month.slice(5, 7)) - 1]}` : `${money(debt.monthlyPaymentCents)}${due}`}
-                </T>
-              </View>
-              <T w="600" size={18}>{money(debt.balanceCents)}</T>
-            </Row>
-          </Pressable>
-        );
-      })}
+      <QuickAdd />
+      <UpcomingCharges />
+      <BudgetLimits />
+      <WeekChart />
+      <LatestMoves />
+      <GoalHighlight />
     </Screen>
   );
 }

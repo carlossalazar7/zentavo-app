@@ -10,6 +10,8 @@ const TABS = [
   { route: 'index', href: '/', label: 'Inicio' },
   { route: 'gastos', href: '/gastos', label: 'Gastos' },
   { route: 'deudas', href: '/deudas', label: 'Deudas' },
+  { route: 'ahorro', href: '/ahorro', label: 'Ahorro' },
+  { route: 'agenda', href: '/agenda', label: 'Agenda' },
   { route: 'plan', href: '/plan', label: 'Plan' },
   { route: 'asesor', href: '/asesor', label: 'Asesor' },
 ] as const;
@@ -22,7 +24,7 @@ export function BottomBar({ state }: Readonly<BottomTabBarProps>) {
     <View
       style={{
         flexDirection: 'row', backgroundColor: colors.bg, borderTopWidth: 2, borderTopColor: colors.surface,
-        paddingHorizontal: 8, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 10),
+        paddingHorizontal: 6, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 10),
       }}
     >
       {TABS.filter((tab) => advisorEnabled || tab.route !== 'asesor').map((tab) => {
@@ -38,7 +40,7 @@ export function BottomBar({ state }: Readonly<BottomTabBarProps>) {
               backgroundColor: active ? colors.accent : 'transparent',
             }}
           >
-            <T w={active ? '600' : '400'} size={14} color={active ? colors.onAccent : colors.muted}>{tab.label}</T>
+            <T w={active ? '600' : '400'} size={13} numberOfLines={1} adjustsFontSizeToFit color={active ? colors.onAccent : colors.muted}>{tab.label}</T>
           </Pressable>
         );
       })}

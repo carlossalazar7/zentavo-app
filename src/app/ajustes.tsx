@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { CURRENCIES } from '../domain/categories';
 import { amountFromCents, parseMoney } from '../domain/money';
-import type { PayFrequency, Profile } from '../domain/types';
+import { paySchedule } from '../domain/paydays';
+import type { Profile } from '../domain/types';
 import { exportBackup, importBackup } from '../services/backup';
 import { authenticate, canLock } from '../services/lock';
 import { useStore } from '../state/store';
@@ -13,6 +14,7 @@ import { themePreference } from '../ui/theme';
 import { useColors } from '../ui/ThemeContext';
 import { Toggle } from '../ui/Toggle';
 import { MoneyField } from '../ui/MoneyField';
+import { PayDaysField, payDaysProblem } from '../ui/PayDaysField';
 
 export default function Settings() {
   const { profile, profiles, change, repo } = useStore();
@@ -117,14 +119,16 @@ function ProfileName({ profile, onRename, onDelete }: Readonly<{
 function Income({ profile, onSave }: Readonly<{ profile: Profile; onSave: (profile: Profile) => void }>) {
   const [salary, setSalary] = useState(profile.salaryCents ? amountFromCents(profile.salaryCents) : '');
   const [extra, setExtra] = useState(profile.extraIncomeCents ? amountFromCents(profile.extraIncomeCents) : '');
-  const [frequency, setFrequency] = useState<PayFrequency>(profile.payFrequency);
+  const [schedule, setSchedule] = useState(() => paySchedule(profile));
   const [currency, setCurrency] = useState(profile.currency);
 
   function save() {
+    const problem = payDaysProblem(schedule);
+    if (problem) return Alert.alert('Revisa tus días de pago', problem);
     const selected = CURRENCIES.find((c) => c.code === currency);
     onSave({
       ...profile, salaryCents: parseMoney(salary) ?? 0, extraIncomeCents: parseMoney(extra) ?? 0,
-      payFrequency: frequency, currency, currencySymbol: selected?.symbol ?? profile.currencySymbol,
+      payFrequency: schedule.frequency, payDays: schedule.days, currency, currencySymbol: selected?.symbol ?? profile.currencySymbol,
     });
     Alert.alert('Guardado', 'Tus ingresos se actualizaron.');
   }
@@ -132,13 +136,9 @@ function Income({ profile, onSave }: Readonly<{ profile: Profile; onSave: (profi
   return (
     <>
       <SectionTitle title="Ingresos" />
-      <MoneyField label="Sueldo neto al mes" value={salary} onChangeText={setSalary} symbol={CURRENCIES.find((c) => c.code === currency)?.symbol} />
+      <MoneyField label="Sueldo neto al mes" hint="Lo de todo el mes: la app lo reparte entre tus pagos." value={salary} onChangeText={setSalary} symbol={CURRENCIES.find((c) => c.code === currency)?.symbol} />
       <MoneyField label="Ingresos extra al mes" value={extra} onChangeText={setExtra} symbol={CURRENCIES.find((c) => c.code === currency)?.symbol} />
-      <T w="500">Te pagan</T>
-      <Segmented
-        value={frequency} onChange={setFrequency}
-        options={[{ value: 'Mensual', label: 'Mensual' }, { value: 'Quincenal', label: 'Quincenal' }, { value: 'Semanal', label: 'Semanal' }]}
-      />
+      <PayDaysField value={schedule} onChange={setSchedule} />
       <T w="500">Moneda</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {CURRENCIES.map((c) => <Chip key={c.code} label={`${c.code} ${c.symbol}`} active={c.code === currency} onPress={() => setCurrency(c.code)} />)}

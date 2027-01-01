@@ -12,6 +12,7 @@ export function renderWidget(name: string, repo: Repository) {
     expenses: repo.list('expenses', profile.id),
     debts: repo.list('debts', profile.id),
     incomes: repo.list('incomes', profile.id),
+    deposits: repo.list('deposits', profile.id),
     locked: repo.setting('lock') === 'on',
   });
   return name === WIDGET_NAMES[1] ? <SmallWidget data={data} /> : <LargeWidget data={data} />;

@@ -47,6 +47,7 @@ function Screens() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="anotar" options={{ presentation: 'modal' }} />
       <Stack.Screen name="ingreso" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="apartar" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }

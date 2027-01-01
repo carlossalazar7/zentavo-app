@@ -54,7 +54,7 @@ export default function GoalForm() {
       ) : null}
       <Button label="Guardar meta" onPress={save} />
       {goal ? (
-        <Button label="Borrar meta" variant="danger" onPress={() => { change((r) => r.remove('goals', goal.id)); closeForm(); }} />
+        <Button label="Borrar meta" variant="danger" onPress={() => { change((r) => r.removeGoal(goal)); closeForm(); }} />
       ) : null}
     </Screen>
   );

@@ -31,9 +31,9 @@ export function LargeWidget({ data }: Readonly<{ data: WidgetData }>) {
     >
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between' }}>
         <TextWidget text="Zentavo" style={{ fontFamily: 'Fredoka_700Bold', fontSize: 16, color: WHITE }} />
-        <TextWidget text={data.month} style={{ fontFamily: 'Fredoka_400Regular', fontSize: 14, color: WHITE }} />
+        <TextWidget text={data.until} style={{ fontFamily: 'Fredoka_400Regular', fontSize: 14, color: WHITE }} />
       </FlexWidget>
-      <TextWidget text="Puedes gastar hoy" style={{ fontFamily: 'Fredoka_400Regular', fontSize: 15, color: WHITE }} />
+      <TextWidget text="Puedes gastar al día" style={{ fontFamily: 'Fredoka_400Regular', fontSize: 15, color: WHITE }} />
       <TextWidget
         text={data.amount} maxLines={1}
         style={{ fontFamily: 'Fredoka_700Bold', fontSize: data.amount.length > 8 ? 34 : 46, color: WHITE }}

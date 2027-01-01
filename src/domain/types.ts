@@ -26,6 +26,8 @@ export interface Profile {
   salaryCents: number;
   extraIncomeCents: number;
   payFrequency: PayFrequency;
+  /** Días del mes en que cobra (o día de la semana, 1 = lunes, si es semanal). Vacío: quincena el 15 y el 30. */
+  payDays?: number[] | null;
   currency: string;
   currencySymbol: string;
   plan: Plan;
@@ -74,6 +76,15 @@ export interface Goal {
   currentCents: number;
   /** Hora local (HH:MM) del aviso diario; vacío si no lleva aviso. */
   reminderTime?: string | null;
+}
+
+/** Dinero apartado para una meta. */
+export interface Deposit {
+  id: string;
+  profileId: string;
+  goalId: string;
+  amountCents: number;
+  date: string; // YYYY-MM-DD local
 }
 
 export interface Budget {

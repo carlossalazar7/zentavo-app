@@ -65,6 +65,13 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE goals ADD COLUMN reminder_time TEXT;
   `,
+  `
+  ALTER TABLE profiles ADD COLUMN pay_days TEXT;
+  CREATE TABLE deposits (
+    id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, goal_id TEXT NOT NULL, amount_cents INTEGER NOT NULL,
+    date TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+  );
+  `,
 ];
 
 export function migrate(db: SqlDb): void {
