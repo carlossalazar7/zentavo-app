@@ -1,0 +1,11 @@
+BIEN  version ['5']
+BIEN  manifiesto-declara-ZentavoGrande
+BIEN  manifiesto-declara-ZentavoChico
+BIEN  anterior-registra ['ZentavoChico', 'ZentavoGrande']
+BIEN  actualizada-registra-antes-de-abrir ['ZentavoChico', 'ZentavoGrande']
+BIEN  actualizada-registra-despues-de-abrir ['ZentavoChico', 'ZentavoGrande']
+BIEN  chico-aparece-zentavo-en-la-lista
+BIEN  chico-puesto-en-inicio
+BIEN  grande-aparece-zentavo-en-la-lista
+BIEN  grande-puesto-en-inicio
+BIEN  boton-del-widget-abre-la-app

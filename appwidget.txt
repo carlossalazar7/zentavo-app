@@ -1,0 +1,3 @@
+  [33] provider ProviderId{user:0, app:10209, cmp:ComponentInfo{com.carlossalazar.zentavo/com.carlossalazar.zentavo.widget.ZentavoGrande}}
+  [34] provider ProviderId{user:0, app:10209, cmp:ComponentInfo{com.carlossalazar.zentavo/com.carlossalazar.zentavo.widget.ZentavoChico}}
+    provider=ProviderId{user:0, app:10209, cmp:ComponentInfo{com.carlossalazar.zentavo/com.carlossalazar.zentavo.widget.ZentavoGrande}}
